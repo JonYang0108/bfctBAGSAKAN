@@ -34,10 +34,24 @@ async function getActiveVendorProfiles(): Promise<ProfileRow[]> {
 
 export const vendorService = {
   async getVendorProfiles(statuses?: string[]): Promise<ProfileRow[]> {
-    // Optimized: Single query instead of two sequential calls
+    // Optimized: Single query with role filtering to exclude admin/staff accounts
+    // First get user_ids with vendor role
+    const { data: rolesData } = await supabase
+      .from("user_roles")
+      .select("user_id")
+      .eq("role", "vendor");
+    
+    const vendorUserIds = (rolesData ?? []).map(r => r.user_id);
+    
+    if (vendorUserIds.length === 0) {
+      return [];
+    }
+
+    // Then fetch only profiles that match these user_ids and status filter
     let query = supabase
       .from("profiles")
       .select("*")
+      .in("user_id", vendorUserIds)
       .order("full_name", { ascending: true });
 
     if (statuses && statuses.length > 0) {
