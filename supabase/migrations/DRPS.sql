@@ -1,0 +1,30 @@
+-- Default Roles and Permissions Seeding for Bagsakan Hub
+
+INSERT INTO public.permissions (role, resource, action) VALUES
+  ('admin', 'users', 'create'),
+  ('admin', 'users', 'read'),
+  ('admin', 'users', 'update'),
+  ('admin', 'users', 'delete'),
+  ('admin', 'stalls', 'create'),
+  ('admin', 'stalls', 'read'),
+  ('admin', 'stalls', 'update'),
+  ('admin', 'stalls', 'delete'),
+  ('admin', 'payments', 'create'),
+  ('admin', 'payments', 'read'),
+  ('admin', 'payments', 'update'),
+  ('admin', 'payments', 'delete'),
+  ('admin', 'announcements', 'create'),
+  ('admin', 'announcements', 'read'),
+  ('admin', 'announcements', 'update'),
+  ('admin', 'announcements', 'delete'),
+  ('staff', 'stalls', 'read'),
+  ('staff', 'stalls', 'update'),
+  ('staff', 'payments', 'read'),
+  ('staff', 'users', 'read'),
+  ('vendor', 'stalls', 'read'),
+  ('vendor', 'payments', 'create'),
+  ('vendor', 'payments', 'read'),
+  ('vendor', 'payments', 'update'),
+  ('student', 'stalls', 'read'),
+  ('student', 'announcements', 'read')
+ON CONFLICT (role, resource, action) DO NOTHING;
