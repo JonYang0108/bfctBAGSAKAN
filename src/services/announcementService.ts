@@ -35,12 +35,20 @@ export const announcementService = {
     createdBy: string | null,
     id?: string,
   ): Promise<AnnouncementRow> {
+    // Ensure status is valid - add fallback to 'normal' if invalid
+    const validStatuses = ["normal", "warning", "urgent"] as const;
+    const status = validStatuses.includes(values.status)
+      ? values.status
+      : "normal";
+
+    // Map status to both status and type fields for proper display in all dashboards
+    const legacyType = getAnnouncementLegacyType(status);
     const payload = {
       content: values.content.trim(),
       created_by: createdBy,
-      status: values.status,
+      status: status,
       title: values.title.trim(),
-      type: getAnnouncementLegacyType(values.status),
+      type: legacyType,
     };
 
     const query = id
@@ -50,6 +58,7 @@ export const announcementService = {
     const { data, error } = await query;
 
     if (error) {
+      console.error("Announcement save error:", error.message);
       throw error;
     }
 

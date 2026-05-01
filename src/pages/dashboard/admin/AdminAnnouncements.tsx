@@ -115,15 +115,23 @@ export default function AdminAnnouncements() {
 
     setSaving(true);
 
-    try {
-      await announcementService.saveAnnouncement(form, user?.id ?? null, editing?.id);
+try {
+      // Add detailed logging for debugging
+      console.log("Saving announcement:", { form, editingId: editing?.id });
+      
+      const result = await announcementService.saveAnnouncement(form, user?.id ?? null, editing?.id);
+      
+      console.log("Announcement saved successfully:", result.status);
+      
       toast({
         title: editing ? "Announcement updated" : "Announcement created",
+        description: `Status: ${result.status}`,
       });
       setDialogOpen(false);
       setForm(emptyForm);
       await loadAnnouncements();
     } catch (error) {
+      console.error("Failed to save announcement:", error);
       toast({
         description:
           error instanceof Error ? error.message : "Failed to save announcement.",
