@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, Search, Users } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -21,6 +22,25 @@ import { vendorService } from "@/services/vendorService";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { VendorOption } from "@/types/domain";
+
+// Status badge styling
+const statusStyles: Record<string, string> = {
+  active: "border-primary/20 bg-primary/10 text-primary",
+  approved: "border-primary/20 bg-primary/10 text-primary",
+  suspended: "border-destructive/20 bg-destructive/10 text-destructive",
+  inactive: "border-muted/20 bg-muted/10 text-muted-foreground",
+};
+
+function AccountStatusBadge({ status }: { status: string | null }) {
+  const displayStatus = status ?? "pending";
+  const label = status === "inactive" ? "Inactive" : status === "suspended" ? "Suspended" : status === "approved" ? "Approved" : "Active";
+  
+  return (
+    <Badge variant="outline" className={statusStyles[displayStatus] || statusStyles.pending}>
+      {label}
+    </Badge>
+  );
+}
 
 type ProfileRow = Tables<"profiles">;
 type StallRow = Tables<"stalls">;
@@ -57,14 +77,14 @@ export default function AdminVendors() {
   const [search, setSearch] = useState("");
   const [vendors, setVendors] = useState<AdminVendorRow[]>([]);
 
-  const loadVendors = useCallback(async () => {
+const loadVendors = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage(null);
 
-      const [{ data: stalls, error: stallsError }, profiles] = await Promise.all([
+      const [{ data: stalls, error: stallsError }, allProfiles] = await Promise.all([
         supabase.from("stalls").select("vendor_id, stall_number"),
-        vendorService.getVendorProfiles(["active", "approved"]),
+        vendorService.getAllVendorProfiles(),
       ]);
 
       if (stallsError) {
@@ -78,8 +98,13 @@ export default function AdminVendors() {
         }
       });
 
+      // Filter out pending status - only show active, approved, suspended, inactive
+      const filteredProfiles = allProfiles.filter((profile: ProfileRow) => 
+        profile.account_status && profile.account_status !== "pending"
+      );
+
       setVendors(
-        profiles.map((profile: ProfileRow) => ({
+        filteredProfiles.map((profile: ProfileRow) => ({
           accountStatus: profile.account_status,
           address: profile.address,
           businessName: profile.business_name,
@@ -221,13 +246,14 @@ export default function AdminVendors() {
           ) : (
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader>
+<TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>Business</TableHead>
                     <TableHead>Assigned Stall</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -238,7 +264,10 @@ export default function AdminVendors() {
                       <TableCell>{vendor.email}</TableCell>
                       <TableCell>{vendor.phone || "-"}</TableCell>
                       <TableCell>{vendor.businessName || "-"}</TableCell>
-                      <TableCell>{vendor.stallNumber || "-"}</TableCell>
+<TableCell>{vendor.stallNumber || "-"}</TableCell>
+                      <TableCell>
+                        <AccountStatusBadge status={vendor.accountStatus} />
+                      </TableCell>
                       <TableCell className="text-right">
                         <Button
                           variant="ghost"

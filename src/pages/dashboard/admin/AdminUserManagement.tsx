@@ -1,17 +1,37 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Users, Trash2, Eye, UserPlus } from "lucide-react";
+import { Search, Trash2, Eye, UserPlus, Users } from "lucide-react";
+import { vendorService } from "@/services/vendorService";
 import type { Tables } from "@/integrations/supabase/types";
+
+// Status badge styling
+const statusStyles: Record<string, string> = {
+  active: "border-primary/20 bg-primary/10 text-primary",
+  approved: "border-primary/20 bg-primary/10 text-primary",
+  suspended: "border-destructive/20 bg-destructive/10 text-destructive",
+  inactive: "border-muted/20 bg-muted/10 text-muted-foreground",
+};
+
+function AccountStatusBadge({ status }: { status: string | null }) {
+  const displayStatus = status ?? "pending";
+  const label = status === "inactive" ? "Inactive" : status === "suspended" ? "Suspended" : status === "approved" ? "Approved" : "Active";
+  
+  return (
+    <Badge variant="outline" className={statusStyles[displayStatus] || "border-muted/20 bg-muted/10"}>
+      {label}
+    </Badge>
+  );
+}
 
 type Profile = Tables<"profiles">;
 
@@ -39,16 +59,17 @@ const AdminUserManagement = () => {
   const [deleting, setDeleting] = useState(false);
   const [deletingVendor, setDeletingVendor] = useState<Profile | null>(null);
 
-  const fetchData = async () => {
+const fetchData = async () => {
     setLoading(true);
-    const { data: rolesData } = await supabase.from("user_roles").select("user_id").eq("role", "vendor");
-    const vendorUserIds = (rolesData || []).map(r => r.user_id);
-    let vendorProfiles: Profile[] = [];
-    if (vendorUserIds.length > 0) {
-      const { data } = await supabase.from("profiles").select("*").in("user_id", vendorUserIds);
-      vendorProfiles = data || [];
-    }
-    setVendors(vendorProfiles);
+    // Use vendorService to get ALL vendor profiles with vendor role
+    const allProfiles = await vendorService.getAllVendorProfiles();
+    
+    // Filter out pending status - only show active, approved, suspended, inactive
+    const filteredProfiles = allProfiles.filter((profile: Profile) => 
+      profile.account_status && profile.account_status !== "pending"
+    );
+    
+    setVendors(filteredProfiles);
     setLoading(false);
   };
 
@@ -128,13 +149,14 @@ const AdminUserManagement = () => {
           ) : (
             <div className="overflow-auto">
               <Table>
-                <TableHeader>
+<TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>Business</TableHead>
                     <TableHead>Joined</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -145,7 +167,10 @@ const AdminUserManagement = () => {
                       <TableCell>{v.email}</TableCell>
                       <TableCell>{v.phone || "—"}</TableCell>
                       <TableCell>{v.business_name || "—"}</TableCell>
-                      <TableCell>{new Date(v.created_at).toLocaleDateString()}</TableCell>
+<TableCell>{new Date(v.created_at).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <AccountStatusBadge status={v.account_status} />
+                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           <Button variant="ghost" size="icon" onClick={() => { setViewingVendor(v); setViewDialogOpen(true); }}>

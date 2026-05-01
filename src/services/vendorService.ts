@@ -32,7 +32,37 @@ async function getActiveVendorProfiles(): Promise<ProfileRow[]> {
   return (data ?? []) as ProfileRow[];
 }
 
+async function getAllVendorProfiles(): Promise<ProfileRow[]> {
+  // Get ALL profiles with vendor role (including suspended/inactive)
+  const { data: rolesData } = await supabase
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "vendor");
+  
+  const vendorUserIds = (rolesData ?? []).map(r => r.user_id);
+  
+  if (vendorUserIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .in("user_id", vendorUserIds)
+    .order("full_name", { ascending: true });
+
+  if (error) {
+    throw error;
+  }
+
+  return data ?? [];
+}
+
 export const vendorService = {
+  async getAllVendorProfiles(): Promise<ProfileRow[]> {
+    return getAllVendorProfiles();
+  },
+
   async getVendorProfiles(statuses?: string[]): Promise<ProfileRow[]> {
     // Optimized: Single query with role filtering to exclude admin/staff accounts
     // First get user_ids with vendor role
