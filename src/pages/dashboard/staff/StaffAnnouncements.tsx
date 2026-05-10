@@ -29,7 +29,9 @@ export default function StaffAnnouncements() {
       setAnnouncements(data);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Failed to load announcements.",
+        error instanceof Error
+          ? error.message
+          : "Failed to load announcements.",
       );
     } finally {
       setLoading(false);
@@ -83,7 +85,9 @@ export default function StaffAnnouncements() {
                 <p className="font-display text-2xl font-bold text-foreground">
                   {counts[status]}
                 </p>
-                <p className="text-xs capitalize text-muted-foreground">{status}</p>
+                <p className="text-xs capitalize text-muted-foreground">
+                  {status}
+                </p>
               </Card>
             );
           })}
@@ -120,7 +124,9 @@ export default function StaffAnnouncements() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-foreground">{announcement.title}</p>
+                        <p className="font-medium text-foreground">
+                          {announcement.title}
+                        </p>
                         <AnnouncementStatusBadge
                           status={announcement.status}
                           type={announcement.type}

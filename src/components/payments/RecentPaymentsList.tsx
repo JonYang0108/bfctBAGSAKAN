@@ -44,11 +44,15 @@ export default function RecentPaymentsList({
               className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-foreground">{payment.vendorName}</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {payment.vendorName}
+                </p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <CalendarDays className="h-3.5 w-3.5" />
-                    {new Date(payment.paymentDate || payment.createdAt).toLocaleDateString()}
+                    {new Date(
+                      payment.paymentDate || payment.createdAt,
+                    ).toLocaleDateString()}
                   </span>
                   <span className="capitalize">{payment.status}</span>
                 </div>

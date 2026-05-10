@@ -32,7 +32,12 @@ const paymentMethods = [
   { category: "E-wallet", id: "gcash", icon: Smartphone, label: "GCash" },
   { category: "E-wallet", id: "maya", icon: Smartphone, label: "Maya" },
   { category: "E-wallet", id: "cliqq", icon: Wallet, label: "Cliqq" },
-  { category: "Bank Transfer", id: "bank_transfer", icon: Building2, label: "Bank Transfer" },
+  {
+    category: "Bank Transfer",
+    id: "bank_transfer",
+    icon: Building2,
+    label: "Bank Transfer",
+  },
   { category: "Cash", id: "cash", icon: CreditCard, label: "Cash" },
 ] as const;
 
@@ -71,7 +76,20 @@ export default function PaymentModule({
   const now = new Date();
   const periodMonth = now.getMonth() + 1;
   const periodYear = now.getFullYear();
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
 
   useEffect(() => {
     setAmount(stall?.monthly_rent ? String(stall.monthly_rent) : "");
@@ -121,7 +139,9 @@ export default function PaymentModule({
     try {
       const receiptNumber = `RCP-${Date.now().toString(36).toUpperCase()}`;
       const paymentMethod = selectedMethod;
-      const selectedMethodConfig = paymentMethods.find((method) => method.id === selectedMethod);
+      const selectedMethodConfig = paymentMethods.find(
+        (method) => method.id === selectedMethod,
+      );
       const pendingVerification = paymentMethod === "cash";
 
       await paymentService.addPayment({
@@ -198,8 +218,12 @@ export default function PaymentModule({
                     </div>
 
                     <div>
-                      <p className="text-sm font-medium text-foreground">{method.label}</p>
-                      <p className="text-xs text-muted-foreground">{method.category}</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {method.label}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {method.category}
+                      </p>
                     </div>
 
                     <Badge variant="outline" className="ml-auto text-xs">
@@ -217,7 +241,10 @@ export default function PaymentModule({
             <div className="rounded-lg border border-border bg-muted/40 p-3">
               <p className="text-xs text-muted-foreground">Paying via</p>
               <p className="font-medium text-foreground">
-                {paymentMethods.find((method) => method.id === selectedMethod)?.label}
+                {
+                  paymentMethods.find((method) => method.id === selectedMethod)
+                    ?.label
+                }
               </p>
             </div>
 
@@ -254,7 +281,9 @@ export default function PaymentModule({
 
             {selectedMethod !== "cash" ? (
               <div className="space-y-2">
-                <Label htmlFor="vendor-reference-number">Reference Number</Label>
+                <Label htmlFor="vendor-reference-number">
+                  Reference Number
+                </Label>
                 <Input
                   id="vendor-reference-number"
                   value={referenceNumber}
@@ -305,7 +334,9 @@ export default function PaymentModule({
               <CardContent className="space-y-2 p-4 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Amount</span>
-                  <span className="font-semibold">{formatCurrency(receiptData.amount)}</span>
+                  <span className="font-semibold">
+                    {formatCurrency(receiptData.amount)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Method</span>
@@ -317,7 +348,11 @@ export default function PaymentModule({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Status</span>
-                  <Badge variant={receiptData.status === "Paid" ? "default" : "secondary"}>
+                  <Badge
+                    variant={
+                      receiptData.status === "Paid" ? "default" : "secondary"
+                    }
+                  >
                     {receiptData.status}
                   </Badge>
                 </div>

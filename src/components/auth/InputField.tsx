@@ -64,9 +64,7 @@ const InputField = ({
           </button>
         )}
       </div>
-      {error && (
-        <p className="text-xs text-destructive pl-1">{error}</p>
-      )}
+      {error && <p className="text-xs text-destructive pl-1">{error}</p>}
     </div>
   );
 };

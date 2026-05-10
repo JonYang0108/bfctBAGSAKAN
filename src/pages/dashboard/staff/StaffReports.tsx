@@ -1,28 +1,59 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+
 import DashboardLayout from "@/components/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+
 import { BarChart3, TrendingUp, Calendar, DollarSign } from "lucide-react";
 import { format, startOfDay, startOfMonth, startOfYear, isAfter } from "date-fns";
 
+/* ================= TYPES ================= */
+
+type Payment = {
+  id: string;
+  payment_date: string;
+  period_month: number;
+  period_year: number;
+  amount: number | string;
+  receipt_number?: string | null;
+  status: string;
+};
+
+type Stall = {
+  id: string;
+  status: "occupied" | "vacant" | string;
+};
+
+/* ================= COMPONENT ================= */
+
 const StaffReports = () => {
-  const [payments, setPayments] = useState<any[]>([]);
-  const [stalls, setStalls] = useState<any[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [stalls, setStalls] = useState<Stall[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchData = async () => {
       const [paymentsRes, stallsRes] = await Promise.all([
-        supabase.from("payments").select("*").eq("status", "paid").order("payment_date", { ascending: false }),
+        supabase.from("payments").select("*").eq("status", "paid"),
         supabase.from("stalls").select("*"),
       ]);
-      setPayments(paymentsRes.data || []);
-      setStalls(stallsRes.data || []);
+
+      setPayments((paymentsRes.data as Payment[]) || []);
+      setStalls((stallsRes.data as Stall[]) || []);
+
       setLoading(false);
     };
-    fetch();
+
+    fetchData();
   }, []);
 
   const now = new Date();
@@ -30,23 +61,50 @@ const StaffReports = () => {
   const monthStart = startOfMonth(now);
   const yearStart = startOfYear(now);
 
-  const dailyPayments = payments.filter((p) => isAfter(new Date(p.payment_date), todayStart));
-  const monthlyPayments = payments.filter((p) => isAfter(new Date(p.payment_date), monthStart));
-  const yearlyPayments = payments.filter((p) => isAfter(new Date(p.payment_date), yearStart));
+  const dailyPayments = payments.filter((p) =>
+    isAfter(new Date(p.payment_date), todayStart)
+  );
 
-  const sum = (arr: any[]) => arr.reduce((s, p) => s + Number(p.amount), 0);
+  const monthlyPayments = payments.filter((p) =>
+    isAfter(new Date(p.payment_date), monthStart)
+  );
 
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const yearlyPayments = payments.filter((p) =>
+    isAfter(new Date(p.payment_date), yearStart)
+  );
 
-  // Monthly breakdown for yearly view
+  const sum = (arr: Payment[]) =>
+    arr.reduce((s, p) => s + Number(p.amount), 0);
+
+  const months = [
+    "Jan","Feb","Mar","Apr","May","Jun",
+    "Jul","Aug","Sep","Oct","Nov","Dec"
+  ];
+
   const monthlyBreakdown = Array.from({ length: 12 }, (_, i) => {
-    const monthPayments = yearlyPayments.filter((p) => new Date(p.payment_date).getMonth() === i);
-    return { month: months[i], count: monthPayments.length, total: sum(monthPayments) };
+    const monthPayments = yearlyPayments.filter(
+      (p) => new Date(p.payment_date).getMonth() === i
+    );
+
+    return {
+      month: months[i],
+      count: monthPayments.length,
+      total: sum(monthPayments),
+    };
   }).filter((m) => m.count > 0 || m.month === months[now.getMonth()]);
 
-  const occupancyRate = stalls.length > 0 ? Math.round((stalls.filter((s) => s.status === "occupied").length / stalls.length) * 100) : 0;
+  const occupancyRate =
+    stalls.length > 0
+      ? Math.round(
+          (stalls.filter((s) => s.status === "occupied").length /
+            stalls.length) *
+            100
+        )
+      : 0;
 
-  const PaymentTable = ({ data }: { data: any[] }) => (
+  /* ================= TABLE ================= */
+
+  const PaymentTable = ({ data }: { data: Payment[] }) => (
     <Table>
       <TableHeader>
         <TableRow>
@@ -56,17 +114,26 @@ const StaffReports = () => {
           <TableHead>Receipt #</TableHead>
         </TableRow>
       </TableHeader>
+
       <TableBody>
         {data.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={4} className="text-center text-muted-foreground">No records found.</TableCell>
+            <TableCell colSpan={4} className="text-center text-muted-foreground">
+              No records found.
+            </TableCell>
           </TableRow>
         ) : (
           data.map((p) => (
             <TableRow key={p.id}>
-              <TableCell>{format(new Date(p.payment_date), "MMM d, yyyy")}</TableCell>
-              <TableCell>{months[p.period_month - 1]} {p.period_year}</TableCell>
-              <TableCell className="font-medium">₱{Number(p.amount).toLocaleString()}</TableCell>
+              <TableCell>
+                {format(new Date(p.payment_date), "MMM d, yyyy")}
+              </TableCell>
+              <TableCell>
+                {months[p.period_month - 1]} {p.period_year}
+              </TableCell>
+              <TableCell className="font-medium">
+                ₱{Number(p.amount).toLocaleString()}
+              </TableCell>
               <TableCell>{p.receipt_number || "—"}</TableCell>
             </TableRow>
           ))
@@ -75,39 +142,60 @@ const StaffReports = () => {
     </Table>
   );
 
+  /* ================= UI ================= */
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
+
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">Reports</h1>
-          <p className="text-muted-foreground text-sm">View daily, monthly, and yearly revenue reports</p>
+          <h1 className="font-display text-2xl font-bold text-foreground">
+            Reports
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            View daily, monthly, and yearly revenue reports
+          </p>
         </div>
 
+        {/* STATS */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+
           <Card className="p-4">
             <DollarSign className="h-5 w-5 text-primary mb-2" />
-            <p className="text-2xl font-bold font-display text-foreground">₱{sum(dailyPayments).toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">Today's Revenue</p>
+            <p className="text-2xl font-bold">
+              ₱{sum(dailyPayments).toLocaleString()}
+            </p>
+            <p className="text-xs text-muted-foreground">Today</p>
           </Card>
+
           <Card className="p-4">
             <Calendar className="h-5 w-5 text-primary mb-2" />
-            <p className="text-2xl font-bold font-display text-foreground">₱{sum(monthlyPayments).toLocaleString()}</p>
+            <p className="text-2xl font-bold">
+              ₱{sum(monthlyPayments).toLocaleString()}
+            </p>
             <p className="text-xs text-muted-foreground">This Month</p>
           </Card>
+
           <Card className="p-4">
             <TrendingUp className="h-5 w-5 text-primary mb-2" />
-            <p className="text-2xl font-bold font-display text-foreground">₱{sum(yearlyPayments).toLocaleString()}</p>
+            <p className="text-2xl font-bold">
+              ₱{sum(yearlyPayments).toLocaleString()}
+            </p>
             <p className="text-xs text-muted-foreground">This Year</p>
           </Card>
+
           <Card className="p-4">
             <BarChart3 className="h-5 w-5 text-primary mb-2" />
-            <p className="text-2xl font-bold font-display text-foreground">{occupancyRate}%</p>
-            <p className="text-xs text-muted-foreground">Stall Occupancy</p>
+            <p className="text-2xl font-bold">{occupancyRate}%</p>
+            <p className="text-xs text-muted-foreground">Occupancy</p>
           </Card>
+
         </div>
 
+        {/* TABS */}
         <Card className="p-6">
           <Tabs defaultValue="daily">
+
             <TabsList className="mb-4">
               <TabsTrigger value="daily">Daily</TabsTrigger>
               <TabsTrigger value="monthly">Monthly</TabsTrigger>
@@ -115,29 +203,14 @@ const StaffReports = () => {
             </TabsList>
 
             <TabsContent value="daily">
-              <h3 className="font-display font-semibold text-foreground mb-3">
-                Today — {format(now, "MMMM d, yyyy")}
-              </h3>
-              <div className="mb-3 text-sm text-muted-foreground">
-                {dailyPayments.length} transaction(s) • Total: ₱{sum(dailyPayments).toLocaleString()}
-              </div>
               <PaymentTable data={dailyPayments} />
             </TabsContent>
 
             <TabsContent value="monthly">
-              <h3 className="font-display font-semibold text-foreground mb-3">
-                {format(now, "MMMM yyyy")}
-              </h3>
-              <div className="mb-3 text-sm text-muted-foreground">
-                {monthlyPayments.length} transaction(s) • Total: ₱{sum(monthlyPayments).toLocaleString()}
-              </div>
               <PaymentTable data={monthlyPayments} />
             </TabsContent>
 
             <TabsContent value="yearly">
-              <h3 className="font-display font-semibold text-foreground mb-3">
-                {format(now, "yyyy")} — Monthly Breakdown
-              </h3>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -146,30 +219,22 @@ const StaffReports = () => {
                     <TableHead>Revenue</TableHead>
                   </TableRow>
                 </TableHeader>
+
                 <TableBody>
-                  {monthlyBreakdown.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={3} className="text-center text-muted-foreground">No data.</TableCell>
+                  {monthlyBreakdown.map((m) => (
+                    <TableRow key={m.month}>
+                      <TableCell>{m.month}</TableCell>
+                      <TableCell>{m.count}</TableCell>
+                      <TableCell>₱{m.total.toLocaleString()}</TableCell>
                     </TableRow>
-                  ) : (
-                    monthlyBreakdown.map((m) => (
-                      <TableRow key={m.month}>
-                        <TableCell className="font-medium">{m.month}</TableCell>
-                        <TableCell>{m.count}</TableCell>
-                        <TableCell className="font-medium">₱{m.total.toLocaleString()}</TableCell>
-                      </TableRow>
-                    ))
-                  )}
+                  ))}
                 </TableBody>
               </Table>
-              <div className="mt-4 p-3 bg-muted/50 rounded-lg text-sm">
-                <span className="font-medium text-foreground">Year Total: </span>
-                <span className="text-foreground">₱{sum(yearlyPayments).toLocaleString()}</span>
-                <span className="text-muted-foreground"> ({yearlyPayments.length} transactions)</span>
-              </div>
             </TabsContent>
+
           </Tabs>
         </Card>
+
       </div>
     </DashboardLayout>
   );

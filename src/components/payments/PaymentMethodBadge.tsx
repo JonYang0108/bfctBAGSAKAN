@@ -1,7 +1,10 @@
 import { Building2, Wallet, WalletCards } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { getPaymentMethodLabel, normalizePaymentMethod } from "@/lib/payment-utils";
+import {
+  getPaymentMethodLabel,
+  normalizePaymentMethod,
+} from "@/lib/payment-utils";
 
 interface PaymentMethodBadgeProps {
   className?: string;

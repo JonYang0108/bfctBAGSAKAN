@@ -1,104 +1,100 @@
-import { supabase } from '@/integrations/supabase/client';
+// File Service using MongoDB API (replacing Supabase)
+
+import { getAuthToken } from "@/integrations/mongodb/client";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:3001/api";
 
 // File Upload Services
 export const fileService = {
   // Upload valid ID
   async uploadValidId(file: File) {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('Not authenticated');
+    const token = getAuthToken();
+    if (!token) throw new Error("Not authenticated");
 
     // Check file type
-    if (!file.type.startsWith('image/')) {
-      throw new Error('Only image files are allowed');
+    if (!file.type.startsWith("image/")) {
+      throw new Error("Only image files are allowed");
     }
 
     // Check file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      throw new Error('File size must be less than 5MB');
+      throw new Error("File size must be less than 5MB");
     }
 
-    // Generate unique filename
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${user.id}_${Date.now()}.${fileExt}`;
-    const storagePath = `valid-ids/${user.id}/${fileName}`;
-
-    // Upload to Supabase Storage
-    const { data: uploadData, error: uploadError } = await supabase.storage
-      .from('valid-ids')
-      .upload(storagePath, file);
-
-    if (uploadError) throw uploadError;
-
-    // Get public URL
-    const { data: { publicUrl } } = supabase.storage
-      .from('valid-ids')
-      .getPublicUrl(storagePath);
-
-    // Save to database
-    const { data, error } = await supabase.rpc('upload_valid_id', {
-      _user_id: user.id,
-      _file_url: publicUrl,
-      _file_name: file.name,
-      _storage_path: storagePath,
+    const fileData = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Failed to read file"));
+      reader.readAsDataURL(file);
     });
 
-    if (error) throw error;
-    return data;
+    const response = await fetch(`${API_BASE_URL}/users/valid-id`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        fileName: file.name,
+        fileType: file.type,
+        fileData,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response
+        .json()
+        .catch(() => ({ error: "Upload failed" }));
+      throw new Error(error.error || "Upload failed");
+    }
+
+    const data = await response.json();
+    return data.data || data;
   },
 
   // Get user's valid IDs
   async getValidIds() {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('Not authenticated');
+    const token = getAuthToken();
+    if (!token) throw new Error("Not authenticated");
 
-    const { data, error } = await supabase
-      .from('user_valid_ids')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
+    const response = await fetch(`${API_BASE_URL}/users/valid-ids`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
-    if (error) throw error;
-    return data;
+    if (!response.ok) {
+      throw new Error("Failed to fetch valid IDs");
+    }
+
+    const data = await response.json();
+    return data.data || [];
   },
 
   // Delete valid ID
   async deleteValidId(id: string) {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('Not authenticated');
+    const token = getAuthToken();
+    if (!token) throw new Error("Not authenticated");
 
-    // Get the storage path first
-    const { data: validId, error: fetchError } = await supabase
-      .from('user_valid_ids')
-      .select('storage_path')
-      .eq('id', id)
-      .eq('user_id', user.id)
-      .single();
+    const response = await fetch(`${API_BASE_URL}/users/valid-id/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
-    if (fetchError) throw fetchError;
-
-    // Delete from storage
-    const { error: storageError } = await supabase.storage
-      .from('valid-ids')
-      .remove([validId.storage_path]);
-
-    if (storageError) throw storageError;
-
-    // Delete from database
-    const { error } = await supabase
-      .from('user_valid_ids')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', user.id);
-
-    if (error) throw error;
+    if (!response.ok) {
+      throw new Error("Failed to delete valid ID");
+    }
   },
 
-  // Preview image
+  // Preview image - returns URL
   async getImageUrl(storagePath: string) {
-    const { data: { publicUrl } } = supabase.storage
-      .from('valid-ids')
-      .getPublicUrl(storagePath);
-
-    return publicUrl;
+    // For MongoDB/API setup, return the storage path or construct URL
+    // The actual URL would be served by the backend or a cloud storage service
+    return storagePath;
   },
 };
+
+export default fileService;

@@ -137,7 +137,11 @@ async function getActiveVendors(vendorIds?: string[]) {
   return (data ?? []) as VendorRecipient[];
 }
 
-async function sendEmails(recipients: VendorRecipient[], title: string, message: string) {
+async function sendEmails(
+  recipients: VendorRecipient[],
+  title: string,
+  message: string,
+) {
   const resendApiKey = Deno.env.get("RESEND_API_KEY");
   const emailFrom = Deno.env.get("EMAIL_FROM");
 
@@ -184,7 +188,9 @@ async function sendEmails(recipients: VendorRecipient[], title: string, message:
       } catch (error) {
         return {
           error: `${recipient.email}: ${
-            error instanceof Error ? error.message : "Unexpected email delivery error."
+            error instanceof Error
+              ? error.message
+              : "Unexpected email delivery error."
           }`,
           success: false,
         };
@@ -245,7 +251,12 @@ async function dispatchToRecipients(
     };
   }
 
-  const deliveredNotifications = await createNotifications(recipients, title, message, type);
+  const deliveredNotifications = await createNotifications(
+    recipients,
+    title,
+    message,
+    type,
+  );
   const emailResults = await sendEmails(recipients, title, message);
 
   return {
@@ -288,7 +299,9 @@ async function resolveAutomationRecipients(type: AutomationType) {
   }
 
   const today = new Date();
-  const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  const todayUtc = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+  );
 
   const matchingVendorIds = new Set<string>();
 
@@ -358,7 +371,9 @@ Deno.serve(async (request) => {
       return createResponse(result);
     }
 
-    const automation = await resolveAutomationRecipients(payload.automationType);
+    const automation = await resolveAutomationRecipients(
+      payload.automationType,
+    );
     const result = await dispatchToRecipients(
       automation.recipients,
       automation.title,

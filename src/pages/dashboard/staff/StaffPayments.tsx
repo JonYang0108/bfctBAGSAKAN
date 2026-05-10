@@ -23,20 +23,37 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { formatCurrency } from "@/lib/payment-utils";
 import { paymentService } from "@/services/paymentService";
 import { vendorService } from "@/services/vendorService";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import { stallsApi } from "@/integrations/mongodb/client";
 import type { PaymentRecord, VendorOption } from "@/types/domain";
 
-type StallRow = Tables<"stalls">;
+type StallRecord = {
+  id: string;
+  stall_number: string;
+  vendor_id?: string;
+  status?: string;
+};
 
 interface PaymentFormState {
   amount: string;
@@ -68,7 +85,20 @@ const statusStyles: Record<string, string> = {
   pending: "border-secondary/20 bg-secondary/10 text-secondary",
 };
 
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const months = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 export default function StaffPayments() {
   const { toast } = useToast();
@@ -79,7 +109,7 @@ export default function StaffPayments() {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
-  const [stalls, setStalls] = useState<StallRow[]>([]);
+  const [stalls, setStalls] = useState<StallRecord[]>([]);
   const [vendors, setVendors] = useState<VendorOption[]>([]);
 
   const loadPayments = useCallback(async () => {
@@ -87,24 +117,36 @@ export default function StaffPayments() {
       setLoading(true);
       setErrorMessage(null);
 
-      const [{ data: stallData, error: stallError }, vendorData, paymentData] =
-        await Promise.all([
-          supabase
-            .from("stalls")
-            .select("*")
-            .eq("status", "occupied")
-            .order("stall_number", { ascending: true }),
-          vendorService.listActiveVendors(),
-          paymentService.listPayments(),
-        ]);
+      const [stallsData, vendorData, paymentData] = await Promise.all([
+        stallsApi.getAll("occupied"),
+        vendorService.listActiveVendors(),
+        paymentService.listPayments(),
+      ]);
 
-      if (stallError) {
-        throw stallError;
-      }
+      setPayments((paymentData ?? []) as unknown as PaymentRecord[]);
 
-      setPayments(paymentData);
-      setStalls(stallData ?? []);
-      setVendors(vendorData);
+      // Mongo integration returns loosely typed rows; normalize into our local StallRecord type.
+      const normalizedStalls: StallRecord[] = (stallsData ?? []).map((s) => {
+        const r = s as Record<string, unknown>;
+        return {
+          id: String(r.id ?? ""),
+          stall_number: String(r.stall_number ?? ""),
+          vendor_id:
+            r.vendor_id === undefined || r.vendor_id === null
+              ? undefined
+              : String(r.vendor_id),
+          status:
+            r.status === undefined || r.status === null
+              ? undefined
+              : String(r.status),
+        };
+      });
+
+      setStalls(normalizedStalls);
+
+      // Vendor option type is defined in types/domain; vendorService should conform at runtime.
+      setVendors(vendorData as VendorOption[]);
+
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : "Failed to load payments.",
@@ -169,13 +211,19 @@ export default function StaffPayments() {
     .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
 
   const totals = [
-    { icon: CreditCard, label: "Transactions", value: payments.length.toString() },
+    {
+      icon: CreditCard,
+      label: "Transactions",
+      value: payments.length.toString(),
+    },
     { icon: CheckCircle, label: "Collected", value: formatCurrency(totalPaid) },
     { icon: Clock, label: "Pending", value: formatCurrency(totalPending) },
     {
       icon: TrendingUp,
       label: "Completed",
-      value: payments.filter((payment) => payment.status === "paid").length.toString(),
+      value: payments
+        .filter((payment) => payment.status === "paid")
+        .length.toString(),
     },
   ];
 
@@ -347,19 +395,31 @@ export default function StaffPayments() {
                 <TableBody>
                   {filteredPayments.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
+                      <TableCell
+                        colSpan={8}
+                        className="py-10 text-center text-muted-foreground"
+                      >
                         No payments found.
                       </TableCell>
                     </TableRow>
                   ) : (
                     filteredPayments.map((payment) => (
                       <TableRow key={payment.id}>
-                        <TableCell className="font-medium">{payment.vendorName}</TableCell>
-                        <TableCell>{payment.stallNumber ? `Stall ${payment.stallNumber}` : "-"}</TableCell>
-                        <TableCell>
-                          {months[payment.period_month - 1]} {payment.period_year}
+                        <TableCell className="font-medium">
+                          {payment.vendorName}
                         </TableCell>
-                        <TableCell>{formatCurrency(Number(payment.amount || 0))}</TableCell>
+                        <TableCell>
+                          {payment.stallNumber
+                            ? `Stall ${payment.stallNumber}`
+                            : "-"}
+                        </TableCell>
+                        <TableCell>
+                          {months[payment.period_month - 1]}{" "}
+                          {payment.period_year}
+                        </TableCell>
+                        <TableCell>
+                          {formatCurrency(Number(payment.amount || 0))}
+                        </TableCell>
                         <TableCell>
                           <PaymentMethodBadge method={payment.payment_method} />
                         </TableCell>
@@ -370,7 +430,10 @@ export default function StaffPayments() {
                         <TableCell>
                           <Badge
                             variant="outline"
-                            className={statusStyles[payment.status] ?? statusStyles.pending}
+                            className={
+                              statusStyles[payment.status] ??
+                              statusStyles.pending
+                            }
                           >
                             {payment.status}
                           </Badge>
@@ -462,7 +525,10 @@ export default function StaffPayments() {
                   placeholder="0.00"
                   value={form.amount}
                   onChange={(event) =>
-                    setForm((current) => ({ ...current, amount: event.target.value }))
+                    setForm((current) => ({
+                      ...current,
+                      amount: event.target.value,
+                    }))
                   }
                 />
               </div>
@@ -566,7 +632,10 @@ export default function StaffPayments() {
                 placeholder="Optional notes"
                 value={form.notes}
                 onChange={(event) =>
-                  setForm((current) => ({ ...current, notes: event.target.value }))
+                  setForm((current) => ({
+                    ...current,
+                    notes: event.target.value,
+                  }))
                 }
               />
             </div>

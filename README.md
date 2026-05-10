@@ -32,11 +32,13 @@ npm install
 ### 2. Environment Setup
 
 Copy the example environment file:
+
 ```bash
 cp .env.example .env
 ```
 
 Update `.env` with your Supabase credentials:
+
 ```env
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key-here
@@ -92,6 +94,7 @@ Visit `http://localhost:5173` (or your configured port)
 #### Backend (Supabase)
 
 Your backend is already deployed with Supabase. Just ensure:
+
 - Migrations are applied
 - Storage buckets exist
 - RLS policies are active
@@ -138,18 +141,21 @@ supabase/
 ### Key Features
 
 #### Account Approval Flow
+
 1. User registers → creates `vendor_requests` record
 2. Admin reviews in dashboard
 3. Admin approves → creates `profiles` + `user_roles`
 4. User can now login
 
 #### File Upload Security
+
 - Images only (max 5MB)
 - Max 2 IDs per user
 - Secure storage with RLS
 - Automatic cleanup on account changes
 
 #### Payment Processing
+
 - Multiple payment methods (GCash, Maya, Bank Transfer)
 - Receipt upload and storage
 - Admin approval workflow
@@ -158,24 +164,26 @@ supabase/
 ## API Usage Examples
 
 ### Authentication
+
 ```typescript
-import { authService } from '@/services';
+import { authService } from "@/services";
 
 // Register (creates pending request)
 await authService.register({
-  email: 'vendor@example.com',
-  password: 'password123',
-  fullName: 'John Doe',
-  businessName: 'Doe Enterprises'
+  email: "vendor@example.com",
+  password: "password123",
+  fullName: "John Doe",
+  businessName: "Doe Enterprises",
 });
 
 // Login (only approved users)
-await authService.login('vendor@example.com', 'password123');
+await authService.login("vendor@example.com", "password123");
 ```
 
 ### File Upload
+
 ```typescript
-import { fileService } from '@/services';
+import { fileService } from "@/services";
 
 // Upload valid ID
 await fileService.uploadValidId(imageFile);
@@ -185,17 +193,18 @@ const ids = await fileService.getValidIds();
 ```
 
 ### Payments
+
 ```typescript
-import { paymentService } from '@/services';
+import { paymentService } from "@/services";
 
 // Create payment
 await paymentService.createPayment({
-  stallId: 'stall-uuid',
-  amount: 1500.00,
+  stallId: "stall-uuid",
+  amount: 1500.0,
   periodMonth: 4,
   periodYear: 2024,
-  paymentMethod: 'gcash',
-  referenceNumber: 'GC123456789'
+  paymentMethod: "gcash",
+  referenceNumber: "GC123456789",
 });
 
 // Upload receipt
@@ -203,8 +212,9 @@ await paymentService.uploadReceipt(paymentId, receiptFile);
 ```
 
 ### Admin Functions
+
 ```typescript
-import { adminService } from '@/services';
+import { adminService } from "@/services";
 
 // Approve vendor request
 await adminService.approveRequest(requestId);
@@ -225,6 +235,7 @@ await adminService.approvePayment(paymentId);
 ## Development Tools
 
 ### Local Development
+
 ```bash
 # Start local Supabase stack
 supabase start
@@ -240,6 +251,7 @@ supabase stop
 ```
 
 ### Docker (Alternative local setup)
+
 ```bash
 # Start PostgreSQL + PgAdmin
 docker-compose up -d
@@ -265,19 +277,23 @@ docker-compose up -d
 ### Common Issues
 
 **"Account not yet approved"**
+
 - Admin needs to approve your vendor request
 - Check notifications for status updates
 
 **"Permission denied"**
+
 - Ensure your user has the correct role
 - Check RLS policies in Supabase dashboard
 
 **File upload fails**
+
 - Check file type (images only)
 - Ensure file size < 5MB
 - Verify storage bucket exists
 
 **Database connection issues**
+
 - Verify `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
 - Check if using local vs production Supabase
 
@@ -288,11 +304,13 @@ docker-compose up -d
 The system includes these pre-configured accounts:
 
 **Admin Account:**
+
 - Email: `admin@stallhub.com`
 - Password: `Admin_Stall2026`
 - Role: Administrator (full access)
 
 **Staff Accounts:**
+
 - Email: `1staff@stallhub.com` / Password: `1Staff_Stall2026`
 - Email: `2staff@stallhub.com` / Password: `2Staff_Stall2026`
 - Email: `3staff@stallhub.com` / Password: `3Staff_Stall2026`
@@ -330,11 +348,13 @@ The system includes these pre-configured accounts:
 ### Alternative: Using Supabase CLI
 
 If you have Supabase CLI installed:
+
 ```bash
 supabase db reset  # This will run all migrations including seeds
 ```
 
 But manual setup via dashboard is recommended for production.
+
 - Edit files directly within the Codespace and commit and push your changes once you're done.
 
 ## What technologies are used for this project?

@@ -33,17 +33,25 @@ export function getAnnouncementLegacyType(status: AnnouncementStatus): string {
   return "info";
 }
 
-export function sortAnnouncementsByPriority<T extends { created_at: string; status?: string | null; type?: string | null }>(
-  announcements: T[],
-): T[] {
+export function sortAnnouncementsByPriority<
+  T extends {
+    created_at: string;
+    status?: string | null;
+    type?: string | null;
+  },
+>(announcements: T[]): T[] {
   return [...announcements].sort((left, right) => {
-    const leftPriority = announcementPriority[normalizeAnnouncementStatus(left)];
-    const rightPriority = announcementPriority[normalizeAnnouncementStatus(right)];
+    const leftPriority =
+      announcementPriority[normalizeAnnouncementStatus(left)];
+    const rightPriority =
+      announcementPriority[normalizeAnnouncementStatus(right)];
 
     if (leftPriority !== rightPriority) {
       return leftPriority - rightPriority;
     }
 
-    return new Date(right.created_at).getTime() - new Date(left.created_at).getTime();
+    return (
+      new Date(right.created_at).getTime() - new Date(left.created_at).getTime()
+    );
   });
 }

@@ -6,10 +6,30 @@ import NotificationPanel from "@/components/NotificationPanel";
 import SignOutDialog from "@/components/SignOutDialog";
 import ThemeToggle from "@/components/ThemeToggle";
 import logo from "@/assets/bfct-logo.jfif";
-import { LayoutDashboard, LogOut, Bell, Store, Users, CreditCard, BarChart3, FileText, UserCog, UserCheck, Menu, X } from "lucide-react";
+import {
+  LayoutDashboard,
+  LogOut,
+  Bell,
+  Store,
+  Users,
+  CreditCard,
+  BarChart3,
+  FileText,
+  UserCog,
+  UserCheck,
+  Menu,
+  X,
+} from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
-const navItems: Record<string, { label: string; icon: React.ComponentType<{ className?: string }>; path: string }[]> = {
+const navItems: Record<
+  string,
+  {
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    path: string;
+  }[]
+> = {
   admin: [
     { label: "Overview", icon: LayoutDashboard, path: "/dashboard/admin" },
     { label: "Stalls", icon: Store, path: "/dashboard/admin/stalls" },
@@ -17,8 +37,16 @@ const navItems: Record<string, { label: string; icon: React.ComponentType<{ clas
     { label: "Payments", icon: CreditCard, path: "/dashboard/admin/payments" },
     { label: "Reports", icon: FileText, path: "/dashboard/admin/reports" },
     { label: "User Management", icon: UserCog, path: "/dashboard/admin/users" },
-    { label: "Account Requests", icon: UserCheck, path: "/dashboard/admin/account-requests" },
-    { label: "Announcements", icon: Bell, path: "/dashboard/admin/announcements" },
+    {
+      label: "Account Requests",
+      icon: UserCheck,
+      path: "/dashboard/admin/account-requests",
+    },
+    {
+      label: "Announcements",
+      icon: Bell,
+      path: "/dashboard/admin/announcements",
+    },
   ],
   staff: [
     { label: "Overview", icon: LayoutDashboard, path: "/dashboard/staff" },
@@ -26,13 +54,21 @@ const navItems: Record<string, { label: string; icon: React.ComponentType<{ clas
     { label: "Vendors", icon: Users, path: "/dashboard/staff/vendors" },
     { label: "Payments", icon: CreditCard, path: "/dashboard/staff/payments" },
     { label: "Reports", icon: BarChart3, path: "/dashboard/staff/reports" },
-    { label: "Announcements", icon: Bell, path: "/dashboard/staff/announcements" },
+    {
+      label: "Announcements",
+      icon: Bell,
+      path: "/dashboard/staff/announcements",
+    },
   ],
   vendor: [
     { label: "Overview", icon: LayoutDashboard, path: "/dashboard/vendor" },
     { label: "My Stall", icon: Store, path: "/dashboard/vendor/stall" },
     { label: "Payments", icon: CreditCard, path: "/dashboard/vendor/payments" },
-    { label: "Announcements", icon: Bell, path: "/dashboard/vendor/announcements" },
+    {
+      label: "Announcements",
+      icon: Bell,
+      path: "/dashboard/vendor/announcements",
+    },
   ],
 };
 
@@ -55,10 +91,18 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       <aside className="w-64 bg-card border-r border-border flex-col shrink-0 hidden lg:flex">
         <div className="p-4 border-b border-border">
           <Link to="/" className="flex items-center gap-3">
-            <img src={logo} alt="BFCT" className="h-9 w-9 rounded-lg object-cover" />
+            <img
+              src={logo}
+              alt="BFCT"
+              className="h-9 w-9 rounded-lg object-cover"
+            />
             <div>
-              <span className="font-display font-bold text-sm text-foreground block">BFCT Bagsakan</span>
-              <span className="text-xs text-muted-foreground capitalize">{role} Dashboard</span>
+              <span className="font-display font-bold text-sm text-foreground block">
+                BFCT Bagsakan
+              </span>
+              <span className="text-xs text-muted-foreground capitalize">
+                {role} Dashboard
+              </span>
             </div>
           </Link>
         </div>
@@ -70,7 +114,9 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                 key={item.path}
                 to={item.path}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 <item.icon className="h-4 w-4" />
@@ -85,11 +131,20 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
               {profile?.full_name?.[0]?.toUpperCase() || "U"}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">{profile?.full_name || "User"}</p>
-              <p className="text-xs text-muted-foreground truncate">{profile?.email}</p>
+              <p className="text-sm font-medium text-foreground truncate">
+                {profile?.full_name || "User"}
+              </p>
+              <p className="text-xs text-muted-foreground truncate">
+                {profile?.email}
+              </p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground" onClick={() => setSignOutOpen(true)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start gap-2 text-muted-foreground"
+            onClick={() => setSignOutOpen(true)}
+          >
             <LogOut className="h-4 w-4" /> Sign Out
           </Button>
         </div>
@@ -100,8 +155,14 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
         {/* Mobile header */}
         <header className="lg:hidden h-14 border-b border-border bg-card flex items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2">
-            <img src={logo} alt="BFCT" className="h-8 w-8 rounded-lg object-cover" />
-            <span className="font-display font-bold text-sm">BFCT Bagsakan</span>
+            <img
+              src={logo}
+              alt="BFCT"
+              className="h-8 w-8 rounded-lg object-cover"
+            />
+            <span className="font-display font-bold text-sm">
+              BFCT Bagsakan
+            </span>
           </Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />
@@ -142,8 +203,14 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
               >
                 <div className="flex items-center justify-between p-4 border-b border-border">
                   <div className="flex items-center gap-2">
-                    <img src={logo} alt="BFCT" className="h-8 w-8 rounded-lg object-cover" />
-                    <span className="font-display font-bold text-sm text-foreground">BFCT Bagsakan</span>
+                    <img
+                      src={logo}
+                      alt="BFCT"
+                      className="h-8 w-8 rounded-lg object-cover"
+                    />
+                    <span className="font-display font-bold text-sm text-foreground">
+                      BFCT Bagsakan
+                    </span>
                   </div>
                   <button
                     onClick={() => setMobileMenuOpen(false)}
@@ -162,7 +229,9 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                         to={item.path}
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                          active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                          active
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
                         }`}
                       >
                         <item.icon className="h-4 w-4" />
@@ -177,11 +246,23 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                       {profile?.full_name?.[0]?.toUpperCase() || "U"}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{profile?.full_name || "User"}</p>
-                      <p className="text-xs text-muted-foreground truncate">{profile?.email}</p>
+                      <p className="text-sm font-medium text-foreground truncate">
+                        {profile?.full_name || "User"}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {profile?.email}
+                      </p>
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground" onClick={() => { setMobileMenuOpen(false); setSignOutOpen(true); }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start gap-2 text-muted-foreground"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setSignOutOpen(true);
+                    }}
+                  >
                     <LogOut className="h-4 w-4" /> Sign Out
                   </Button>
                 </div>
@@ -195,7 +276,11 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
         </main>
       </div>
 
-      <SignOutDialog open={signOutOpen} onOpenChange={setSignOutOpen} onConfirm={handleSignOut} />
+      <SignOutDialog
+        open={signOutOpen}
+        onOpenChange={setSignOutOpen}
+        onConfirm={handleSignOut}
+      />
     </div>
   );
 };

@@ -18,7 +18,7 @@ import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { announcementService } from "@/services/announcementService";
 import { paymentService } from "@/services/paymentService";
 import { vendorService } from "@/services/vendorService";
-import { supabase } from "@/integrations/supabase/client";
+import { stallsApi } from "@/integrations/mongodb/client";
 import type { AnnouncementRow, DashboardRecentPayment } from "@/types/domain";
 
 interface AdminDashboardState {
@@ -45,61 +45,62 @@ export default function AdminDashboard() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<AdminDashboardState>(initialState);
-  
+
   // Debounce ref to prevent rapid consecutive reloads
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Optimized: Debounced load function to prevent rapid successive calls
-  const debouncedLoadDashboard = useCallback(() => {
-    // Clear existing timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-    
-    // Set new timer - 300ms debounce
-    debounceTimerRef.current = setTimeout(() => {
-      loadDashboard();
-    }, 300);
-  }, []);
 
   const loadDashboard = useCallback(async () => {
     try {
       setErrorMessage(null);
 
-      const [{ data: stalls, error: stallsError }, vendors, announcements, recentPayments] =
+      const [stalls, validVendors, announcements, recentPayments] =
         await Promise.all([
-          supabase.from("stalls").select("status"),
-          vendorService.listActiveVendors(),
+          stallsApi.getAll(),
+          vendorService.getValidVendors(),
           announcementService.listAnnouncements(3),
           paymentService.listRecentPayments(6),
         ]);
 
-      if (stallsError) {
-        throw stallsError;
-      }
-
       setState((prev) => ({
         ...prev,
         announcements,
-        available: (stalls ?? []).filter((stall) => stall.status === "available").length,
-        maintenance: (stalls ?? []).filter((stall) => stall.status === "maintenance").length,
-        occupied: (stalls ?? []).filter((stall) => stall.status === "occupied").length,
+        available: (stalls as Array<{ status: string }>).filter(
+          (stall) => stall.status === "available",
+        ).length,
+        maintenance: (stalls as Array<{ status: string }>).filter(
+          (stall) => stall.status === "maintenance",
+        ).length,
+        occupied: (stalls as Array<{ status: string }>).filter(
+          (stall) => stall.status === "occupied",
+        ).length,
         recentPayments,
-        totalStalls: stalls?.length ?? 0,
-        totalVendors: vendors.length,
+        totalStalls: stalls.length,
+        totalVendors: validVendors.length,
       }));
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Failed to load admin dashboard.",
+        error instanceof Error
+          ? error.message
+          : "Failed to load admin dashboard.",
       );
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // Optimized: Debounced load function to prevent rapid successive calls
+  const debouncedLoadDashboard = useCallback(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = setTimeout(() => {
+      void loadDashboard();
+    }, 300);
+  }, [loadDashboard]);
+
   useEffect(() => {
     void loadDashboard();
-    
+
     // Cleanup timer on unmount
     return () => {
       if (debounceTimerRef.current) {
@@ -110,34 +111,53 @@ export default function AdminDashboard() {
 
   // Optimized: Use debounced function to prevent rapid refreshes
   useRealtimeRefresh({
-    channelName: "admin-dashboard-payments",
-    onChange: debouncedLoadDashboard,
-    table: "payments",
+    table: "payments"
   });
 
   useRealtimeRefresh({
-    channelName: "admin-dashboard-announcements",
-    onChange: debouncedLoadDashboard,
-    table: "announcements",
+    table: "announcements"
   });
 
   useRealtimeRefresh({
-    channelName: "admin-dashboard-stalls",
-    onChange: debouncedLoadDashboard,
-    table: "stalls",
+    table: "stalls"
+  });
+
+  // Real-time sync for vendor changes (add/approve vendors)
+  useRealtimeRefresh({
+    table: "profiles"
   });
 
   const statCards = [
-    { color: "text-primary", icon: Store, label: "Total Stalls", value: state.totalStalls },
-    { color: "text-secondary", icon: TrendingUp, label: "Occupied", value: state.occupied },
-    { color: "text-primary", icon: Store, label: "Available", value: state.available },
+    {
+      color: "text-primary",
+      icon: Store,
+      label: "Total Stalls",
+      value: state.totalStalls,
+    },
+    {
+      color: "text-secondary",
+      icon: TrendingUp,
+      label: "Occupied",
+      value: state.occupied,
+    },
+    {
+      color: "text-primary",
+      icon: Store,
+      label: "Available",
+      value: state.available,
+    },
     {
       color: "text-destructive",
       icon: AlertTriangle,
       label: "Maintenance",
       value: state.maintenance,
     },
-    { color: "text-primary", icon: Users, label: "Active Vendors", value: state.totalVendors },
+    {
+      color: "text-primary",
+      icon: Users,
+      label: "Active Vendors",
+      value: state.totalVendors,
+    },
     {
       color: "text-secondary",
       icon: CreditCard,
@@ -155,7 +175,8 @@ export default function AdminDashboard() {
               Admin Dashboard
             </h1>
             <p className="text-sm text-muted-foreground">
-              Manage marketplace activity, vendor communications, and collections.
+              Manage marketplace activity, vendor communications, and
+              collections.
             </p>
           </div>
           <EmailNotificationPanel />

@@ -18,24 +18,31 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks: {
           // Split large dependencies into separate chunks
-          vendor: ['react', 'react-dom', 'react-router-dom'],
+          vendor: ["react", "react-dom", "react-router-dom"],
           ui: [
-            '@radix-ui/react-dialog',
-            '@radix-ui/react-dropdown-menu',
-            '@radix-ui/react-select',
-            '@radix-ui/react-tabs',
-            '@radix-ui/react-toast',
-            '@radix-ui/react-popover',
-            '@radix-ui/react-accordion',
+            "@radix-ui/react-dialog",
+            "@radix-ui/react-dropdown-menu",
+            "@radix-ui/react-select",
+            "@radix-ui/react-tabs",
+            "@radix-ui/react-toast",
+            "@radix-ui/react-popover",
+            "@radix-ui/react-accordion",
           ],
-          charts: ['recharts'],
-          utils: ['clsx', 'tailwind-merge', 'class-variance-authority', 'date-fns'],
-          supabase: ['@supabase/supabase-js', '@tanstack/react-query'],
+          charts: ["recharts"],
+          utils: [
+            "clsx",
+            "tailwind-merge",
+            "class-variance-authority",
+            "date-fns",
+          ],
+          supabase: ["@supabase/supabase-js", "@tanstack/react-query"],
         },
       },
     },
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [react(), mode === "development" && componentTagger()].filter(
+    Boolean,
+  ),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

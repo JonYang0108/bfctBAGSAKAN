@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import AdminRoute from "@/components/AdminRoute";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -30,8 +31,11 @@ import VendorPayments from "./pages/dashboard/vendor/VendorPayments";
 import VendorAnnouncements from "./pages/dashboard/vendor/VendorAnnouncements";
 import NotFound from "./pages/NotFound";
 
-class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean, error: Error | null}> {
-  constructor(props: {children: React.ReactNode}) {
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
     super(props);
     this.state = { hasError: false, error: null };
   }
@@ -43,8 +47,12 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasErr
       return (
         <div className="p-8 text-red-500 bg-white min-h-screen">
           <h1 className="text-2xl font-bold mb-4">React App Crashed</h1>
-          <pre className="bg-gray-100 p-4 rounded overflow-auto text-sm">{this.state.error?.toString()}</pre>
-          <pre className="bg-gray-100 p-4 rounded overflow-auto text-xs mt-4">{this.state.error?.stack}</pre>
+          <pre className="bg-gray-100 p-4 rounded overflow-auto text-sm">
+            {this.state.error?.toString()}
+          </pre>
+          <pre className="bg-gray-100 p-4 rounded overflow-auto text-xs mt-4">
+            {this.state.error?.stack}
+          </pre>
         </div>
       );
     }
@@ -71,30 +79,113 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
-          <BrowserRouter>
+          <BrowserRouter
+            future={{
+              v7_startTransition: true,
+              v7_relativeSplatPath: true,
+            }}
+          >
             <AuthProvider>
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
-                <Route path="/dashboard/admin" element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>} />
-                <Route path="/dashboard/admin/stalls" element={<ProtectedRoute allowedRoles={["admin"]}><AdminStalls /></ProtectedRoute>} />
-                <Route path="/dashboard/admin/vendors" element={<ProtectedRoute allowedRoles={["admin"]}><AdminVendors /></ProtectedRoute>} />
-                <Route path="/dashboard/admin/payments" element={<ProtectedRoute allowedRoles={["admin"]}><AdminPayments /></ProtectedRoute>} />
-                <Route path="/dashboard/admin/announcements" element={<ProtectedRoute allowedRoles={["admin"]}><AdminAnnouncements /></ProtectedRoute>} />
-                <Route path="/dashboard/admin/reports" element={<ProtectedRoute allowedRoles={["admin"]}><AdminReports /></ProtectedRoute>} />
-                <Route path="/dashboard/admin/users" element={<ProtectedRoute allowedRoles={["admin"]}><AdminUserManagement /></ProtectedRoute>} />
-                <Route path="/dashboard/admin/account-requests" element={<ProtectedRoute allowedRoles={["admin"]}><AdminAccountRequests /></ProtectedRoute>} />
-                <Route path="/dashboard/staff" element={<ProtectedRoute allowedRoles={["staff"]}><StaffDashboard /></ProtectedRoute>} />
-                <Route path="/dashboard/staff/stalls" element={<ProtectedRoute allowedRoles={["staff"]}><StaffStalls /></ProtectedRoute>} />
-                <Route path="/dashboard/staff/vendors" element={<ProtectedRoute allowedRoles={["staff"]}><StaffVendors /></ProtectedRoute>} />
-                <Route path="/dashboard/staff/announcements" element={<ProtectedRoute allowedRoles={["staff"]}><StaffAnnouncements /></ProtectedRoute>} />
-                <Route path="/dashboard/staff/payments" element={<ProtectedRoute allowedRoles={["staff"]}><StaffPayments /></ProtectedRoute>} />
-                <Route path="/dashboard/staff/reports" element={<ProtectedRoute allowedRoles={["staff"]}><StaffReports /></ProtectedRoute>} />
-                <Route path="/dashboard/vendor" element={<ProtectedRoute allowedRoles={["vendor"]}><VendorDashboard /></ProtectedRoute>} />
-                <Route path="/dashboard/vendor/stall" element={<ProtectedRoute allowedRoles={["vendor"]}><VendorStall /></ProtectedRoute>} />
-                <Route path="/dashboard/vendor/payments" element={<ProtectedRoute allowedRoles={["vendor"]}><VendorPayments /></ProtectedRoute>} />
-                <Route path="/dashboard/vendor/announcements" element={<ProtectedRoute allowedRoles={["vendor"]}><VendorAnnouncements /></ProtectedRoute>} />
+                <Route path="/dashboard/admin" element={<AdminRoute />}>
+                  <Route index element={<AdminDashboard />} />
+                  <Route path="stalls" element={<AdminStalls />} />
+                  <Route path="vendors" element={<AdminVendors />} />
+                  <Route path="payments" element={<AdminPayments />} />
+                  <Route
+                    path="announcements"
+                    element={<AdminAnnouncements />}
+                  />
+                  <Route path="reports" element={<AdminReports />} />
+                  <Route path="users" element={<AdminUserManagement />} />
+                  <Route
+                    path="account-requests"
+                    element={<AdminAccountRequests />}
+                  />
+                </Route>
+                <Route
+                  path="/dashboard/staff"
+                  element={
+                    <ProtectedRoute allowedRoles={["staff"]}>
+                      <StaffDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/staff/stalls"
+                  element={
+                    <ProtectedRoute allowedRoles={["staff"]}>
+                      <StaffStalls />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/staff/vendors"
+                  element={
+                    <ProtectedRoute allowedRoles={["staff"]}>
+                      <StaffVendors />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/staff/announcements"
+                  element={
+                    <ProtectedRoute allowedRoles={["staff"]}>
+                      <StaffAnnouncements />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/staff/payments"
+                  element={
+                    <ProtectedRoute allowedRoles={["staff"]}>
+                      <StaffPayments />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/staff/reports"
+                  element={
+                    <ProtectedRoute allowedRoles={["staff"]}>
+                      <StaffReports />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/vendor"
+                  element={
+                    <ProtectedRoute allowedRoles={["vendor"]}>
+                      <VendorDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/vendor/stall"
+                  element={
+                    <ProtectedRoute allowedRoles={["vendor"]}>
+                      <VendorStall />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/vendor/payments"
+                  element={
+                    <ProtectedRoute allowedRoles={["vendor"]}>
+                      <VendorPayments />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/vendor/announcements"
+                  element={
+                    <ProtectedRoute allowedRoles={["vendor"]}>
+                      <VendorAnnouncements />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </AuthProvider>

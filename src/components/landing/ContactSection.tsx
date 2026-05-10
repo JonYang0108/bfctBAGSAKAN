@@ -44,7 +44,9 @@ const ContactSection = () => {
           >
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Name</label>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">
+                  Name
+                </label>
                 <Input
                   placeholder="Your full name"
                   value={form.name}
@@ -52,7 +54,9 @@ const ContactSection = () => {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Email</label>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">
+                  Email
+                </label>
                 <Input
                   type="email"
                   placeholder="your@email.com"
@@ -61,15 +65,22 @@ const ContactSection = () => {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Message</label>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">
+                  Message
+                </label>
                 <Textarea
                   placeholder="How can we help you?"
                   rows={5}
                   value={form.message}
-                  onChange={(e) => setForm({ ...form, message: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, message: e.target.value })
+                  }
                 />
               </div>
-              <Button type="submit" className="w-full bg-gradient-primary font-semibold gap-2">
+              <Button
+                type="submit"
+                className="w-full bg-gradient-primary font-semibold gap-2"
+              >
                 <Send className="h-4 w-4" /> Send Message
               </Button>
             </form>
@@ -77,7 +88,9 @@ const ContactSection = () => {
             <div className="mt-10 space-y-4">
               <div className="flex items-center gap-3 text-muted-foreground">
                 <MapPin className="h-5 w-5 text-primary shrink-0" />
-                <span className="text-sm">BFCT Bagsakan, Taguig City, Philippines</span>
+                <span className="text-sm">
+                  BFCT Bagsakan, Taguig City, Philippines
+                </span>
               </div>
               <div className="flex items-center gap-3 text-muted-foreground">
                 <Phone className="h-5 w-5 text-primary shrink-0" />
@@ -88,10 +101,16 @@ const ContactSection = () => {
                 <span className="text-sm">info@bfctbagsakan.com</span>
               </div>
               <div className="flex gap-3 pt-2">
-                <a href="#" className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-accent transition-colors">
+                <a
+                  href="#"
+                  className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-accent transition-colors"
+                >
                   <Facebook className="h-5 w-5" />
                 </a>
-                <a href="#" className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-accent transition-colors">
+                <a
+                  href="#"
+                  className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-accent transition-colors"
+                >
                   <Instagram className="h-5 w-5" />
                 </a>
               </div>

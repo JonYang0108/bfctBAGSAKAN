@@ -39,7 +39,11 @@ export default function AnnouncementStatusBadge({
   return (
     <Badge
       variant="outline"
-      className={[config.tone, "inline-flex items-center gap-1.5 capitalize", className]
+      className={[
+        config.tone,
+        "inline-flex items-center gap-1.5 capitalize",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >

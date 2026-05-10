@@ -22,8 +22,14 @@ const Navbar = () => {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border">
         <div className="container mx-auto flex items-center justify-between h-16 px-4">
           <a href="#home" className="flex items-center gap-3">
-            <img src={logo} alt="BFCT Bagsakan" className="h-10 w-10 rounded-lg object-cover" />
-            <span className="font-display font-bold text-lg text-foreground">BFCT Bagsakan</span>
+            <img
+              src={logo}
+              alt="BFCT Bagsakan"
+              className="h-10 w-10 rounded-lg object-cover"
+            />
+            <span className="font-display font-bold text-lg text-foreground">
+              BFCT Bagsakan
+            </span>
           </a>
 
           <div className="hidden md:flex items-center gap-1">
@@ -77,7 +83,9 @@ const Navbar = () => {
               className="fixed top-0 right-0 bottom-0 z-50 w-72 bg-card border-l border-border shadow-elevated md:hidden"
             >
               <div className="flex items-center justify-between p-4 border-b border-border">
-                <span className="font-display font-bold text-foreground">Menu</span>
+                <span className="font-display font-bold text-foreground">
+                  Menu
+                </span>
                 <button
                   onClick={() => setOpen(false)}
                   className="p-2 rounded-lg hover:bg-muted transition-colors"

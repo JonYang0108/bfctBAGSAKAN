@@ -7,10 +7,10 @@ import RecentPaymentsList from "@/components/payments/RecentPaymentsList";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+import { stallsApi } from "@/integrations/mongodb/client";
 import { announcementService } from "@/services/announcementService";
 import { paymentService } from "@/services/paymentService";
 import { vendorService } from "@/services/vendorService";
-import { supabase } from "@/integrations/supabase/client";
 import type { AnnouncementRow, DashboardRecentPayment } from "@/types/domain";
 
 interface StaffDashboardState {
@@ -35,60 +35,59 @@ export default function StaffDashboard() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<StaffDashboardState>(initialState);
-  
+
   // Debounce ref to prevent rapid consecutive reloads
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Optimized: Debounced load function to prevent rapid successive calls
-  const debouncedLoadDashboard = useCallback(() => {
-    // Clear existing timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-    
-    // Set new timer - 300ms debounce
-    debounceTimerRef.current = setTimeout(() => {
-      loadDashboard();
-    }, 300);
-  }, []);
 
   const loadDashboard = useCallback(async () => {
     try {
       setErrorMessage(null);
 
-      const [{ data: stalls, error: stallsError }, vendors, announcements, recentPayments] =
+      const [stalls, vendors, announcements, recentPayments] =
         await Promise.all([
-          supabase.from("stalls").select("status"),
+          stallsApi.getAll(),
           vendorService.listActiveVendors(),
           announcementService.listAnnouncements(4),
           paymentService.listRecentPayments(8),
         ]);
 
-      if (stallsError) {
-        throw stallsError;
-      }
-
       setState((prev) => ({
         ...prev,
         announcements,
-        available: (stalls ?? []).filter((stall) => stall.status === "available").length,
-        occupied: (stalls ?? []).filter((stall) => stall.status === "occupied").length,
+        available: stalls.filter(
+          (s: Record<string, unknown>) => s.status === "available",
+        ).length,
+        occupied: stalls.filter(
+          (s: Record<string, unknown>) => s.status === "occupied",
+        ).length,
         recentPayments,
-        totalStalls: stalls?.length ?? 0,
+        totalStalls: stalls.length,
         totalVendors: vendors.length,
       }));
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Failed to load dashboard data.",
+        error instanceof Error
+          ? error.message
+          : "Failed to load dashboard data.",
       );
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // Optimized: Debounced load function to prevent rapid successive calls
+  const debouncedLoadDashboard = useCallback(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = setTimeout(() => {
+      void loadDashboard();
+    }, 300);
+  }, [loadDashboard]);
+
   useEffect(() => {
     void loadDashboard();
-    
+
     // Cleanup timer on unmount
     return () => {
       if (debounceTimerRef.current) {

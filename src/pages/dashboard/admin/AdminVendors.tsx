@@ -15,12 +15,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { vendorService } from "@/services/vendorService";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import { stallsApi, profilesApi } from "@/integrations/mongodb/client";
 import type { VendorOption } from "@/types/domain";
 
 // Status badge styling
@@ -33,22 +39,29 @@ const statusStyles: Record<string, string> = {
 
 function AccountStatusBadge({ status }: { status: string | null }) {
   const displayStatus = status ?? "pending";
-  const label = status === "inactive" ? "Inactive" : status === "suspended" ? "Suspended" : status === "approved" ? "Approved" : "Active";
-  
+  const label =
+    status === "inactive"
+      ? "Inactive"
+      : status === "suspended"
+        ? "Suspended"
+        : status === "approved"
+          ? "Approved"
+          : "Active";
+
   return (
-    <Badge variant="outline" className={statusStyles[displayStatus] || statusStyles.pending}>
+    <Badge
+      variant="outline"
+      className={statusStyles[displayStatus] || statusStyles.pending}
+    >
       {label}
     </Badge>
   );
 }
 
-type ProfileRow = Tables<"profiles">;
-type StallRow = Tables<"stalls">;
-
 interface AdminVendorRow extends VendorOption {
   address: string | null;
   phone: string | null;
-  profileId: string;
+  userId: string;
   stallNumber: string | null;
 }
 
@@ -69,7 +82,9 @@ const initialFormState: EditFormState = {
 export default function AdminVendors() {
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingVendor, setEditingVendor] = useState<AdminVendorRow | null>(null);
+  const [editingVendor, setEditingVendor] = useState<AdminVendorRow | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [form, setForm] = useState<EditFormState>(initialFormState);
   const [loading, setLoading] = useState(true);
@@ -77,43 +92,38 @@ export default function AdminVendors() {
   const [search, setSearch] = useState("");
   const [vendors, setVendors] = useState<AdminVendorRow[]>([]);
 
-const loadVendors = useCallback(async () => {
+  const loadVendors = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage(null);
 
-      const [{ data: stalls, error: stallsError }, allProfiles] = await Promise.all([
-        supabase.from("stalls").select("vendor_id, stall_number"),
-        vendorService.getAllVendorProfiles(),
+      // Use MongoDB API - get vendors and stalls
+      const [stallsData, validProfiles] = await Promise.all([
+        stallsApi.getAll(),
+        vendorService.getValidVendors(),
       ]);
 
-      if (stallsError) {
-        throw stallsError;
-      }
-
+      // Build stall map: vendor_id -> stall_number
       const stallMap = new Map<string, string>();
-      (stalls ?? []).forEach((stall: Pick<StallRow, "vendor_id" | "stall_number">) => {
-        if (stall.vendor_id) {
-          stallMap.set(stall.vendor_id, stall.stall_number);
+      (stallsData || []).forEach((stall: Record<string, unknown>) => {
+        const vendorId = stall.vendor_id as string | undefined;
+        const stallNum = stall.stall_number as string | undefined;
+        if (vendorId && stallNum) {
+          stallMap.set(vendorId, stallNum);
         }
       });
 
-      // Filter out pending status - only show active, approved, suspended, inactive
-      const filteredProfiles = allProfiles.filter((profile: ProfileRow) => 
-        profile.account_status && profile.account_status !== "pending"
-      );
-
+      // Map MongoDB profile data to UI format
       setVendors(
-        filteredProfiles.map((profile: ProfileRow) => ({
-          accountStatus: profile.account_status,
-          address: profile.address,
-          businessName: profile.business_name,
-          email: profile.email,
-          fullName: profile.full_name,
-          phone: profile.phone,
-          profileId: profile.id,
-          stallNumber: stallMap.get(profile.user_id) ?? null,
-          userId: profile.user_id,
+        validProfiles.map((profile) => ({
+          accountStatus: (profile.account_status as string) || "active",
+          address: (profile.address as string) || null,
+          businessName: (profile.business_name as string) || null,
+          email: (profile.email as string) || "",
+          fullName: (profile.full_name as string) || "",
+          phone: (profile.phone as string) || null,
+          stallNumber: stallMap.get(profile.user_id as string) ?? null,
+          userId: (profile.user_id as string) || "",
         })),
       );
     } catch (error) {
@@ -176,19 +186,13 @@ const loadVendors = useCallback(async () => {
     setSaving(true);
 
     try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          address: form.address.trim() || null,
-          business_name: form.businessName.trim() || null,
-          full_name: form.fullName.trim(),
-          phone: form.phone.trim() || null,
-        })
-        .eq("id", editingVendor.profileId);
-
-      if (error) {
-        throw error;
-      }
+      // Use MongoDB API to update vendor profile
+      await profilesApi.updateById(editingVendor.userId, {
+        address: form.address.trim() || null,
+        business_name: form.businessName.trim() || null,
+        full_name: form.fullName.trim(),
+        phone: form.phone.trim() || null,
+      });
 
       toast({ title: "Vendor profile updated" });
       setDialogOpen(false);
@@ -246,7 +250,7 @@ const loadVendors = useCallback(async () => {
           ) : (
             <div className="overflow-x-auto">
               <Table>
-<TableHeader>
+                <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
@@ -260,11 +264,13 @@ const loadVendors = useCallback(async () => {
                 <TableBody>
                   {filteredVendors.map((vendor) => (
                     <TableRow key={vendor.userId}>
-                      <TableCell className="font-medium">{vendor.fullName}</TableCell>
+                      <TableCell className="font-medium">
+                        {vendor.fullName}
+                      </TableCell>
                       <TableCell>{vendor.email}</TableCell>
                       <TableCell>{vendor.phone || "-"}</TableCell>
                       <TableCell>{vendor.businessName || "-"}</TableCell>
-<TableCell>{vendor.stallNumber || "-"}</TableCell>
+                      <TableCell>{vendor.stallNumber || "-"}</TableCell>
                       <TableCell>
                         <AccountStatusBadge status={vendor.accountStatus} />
                       </TableCell>
@@ -300,7 +306,10 @@ const loadVendors = useCallback(async () => {
                   id="vendor-name"
                   value={form.fullName}
                   onChange={(event) =>
-                    setForm((current) => ({ ...current, fullName: event.target.value }))
+                    setForm((current) => ({
+                      ...current,
+                      fullName: event.target.value,
+                    }))
                   }
                 />
               </div>
@@ -311,7 +320,10 @@ const loadVendors = useCallback(async () => {
                   id="vendor-phone"
                   value={form.phone}
                   onChange={(event) =>
-                    setForm((current) => ({ ...current, phone: event.target.value }))
+                    setForm((current) => ({
+                      ...current,
+                      phone: event.target.value,
+                    }))
                   }
                 />
               </div>
@@ -337,7 +349,10 @@ const loadVendors = useCallback(async () => {
                 id="vendor-address"
                 value={form.address}
                 onChange={(event) =>
-                  setForm((current) => ({ ...current, address: event.target.value }))
+                  setForm((current) => ({
+                    ...current,
+                    address: event.target.value,
+                  }))
                 }
               />
             </div>

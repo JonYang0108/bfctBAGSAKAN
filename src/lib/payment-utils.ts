@@ -16,7 +16,9 @@ const paymentMethodAliases: Record<string, PaymentMethodKey> = {
   maya: "e-wallet",
 };
 
-export function normalizePaymentMethod(method?: string | null): PaymentMethodKey {
+export function normalizePaymentMethod(
+  method?: string | null,
+): PaymentMethodKey {
   if (!method) {
     return "cash";
   }

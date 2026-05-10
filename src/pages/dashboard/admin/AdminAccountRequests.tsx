@@ -25,13 +25,20 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { accountRequestService } from "@/services/accountRequestService";
-import { supabase } from "@/integrations/supabase/client";
+import { userValidIdsApi } from "@/integrations/mongodb/client";
 import type { AccountRequestRecord, VendorRequestStatus } from "@/types/domain";
 
 const statusStyles: Record<VendorRequestStatus, string> = {
@@ -76,8 +83,11 @@ export default function AdminAccountRequests() {
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [requests, setRequests] = useState<AccountRequestRecord[]>([]);
   const [search, setSearch] = useState("");
-  const [selectedRequest, setSelectedRequest] = useState<AccountRequestRecord | null>(null);
-  const [statusFilter, setStatusFilter] = useState<VendorRequestStatus | "all">("pending");
+  const [selectedRequest, setSelectedRequest] =
+    useState<AccountRequestRecord | null>(null);
+  const [statusFilter, setStatusFilter] = useState<VendorRequestStatus | "all">(
+    "pending",
+  );
   const [viewOpen, setViewOpen] = useState(false);
 
   const loadRequests = useCallback(async () => {
@@ -88,7 +98,9 @@ export default function AdminAccountRequests() {
       setRequests(data);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Failed to load account requests.",
+        error instanceof Error
+          ? error.message
+          : "Failed to load account requests.",
       );
     } finally {
       setLoading(false);
@@ -101,18 +113,21 @@ export default function AdminAccountRequests() {
 
   useRealtimeRefresh({
     channelName: "account-requests",
+    onRefresh: loadRequests,
     onChange: loadRequests,
     table: "vendor_requests",
   });
 
   useRealtimeRefresh({
     channelName: "account-request-profiles",
+    onRefresh: loadRequests,
     onChange: loadRequests,
     table: "profiles",
   });
 
   useRealtimeRefresh({
     channelName: "account-request-ids",
+    onRefresh: loadRequests,
     onChange: loadRequests,
     table: "user_valid_ids",
   });
@@ -136,7 +151,9 @@ export default function AdminAccountRequests() {
     });
   }, [requests, search, statusFilter]);
 
-  const pendingCount = requests.filter((request) => request.status === "pending").length;
+  const pendingCount = requests.filter(
+    (request) => request.status === "pending",
+  ).length;
 
   const handleApprove = async (request: AccountRequestRecord) => {
     setProcessingId(request.id);
@@ -203,21 +220,47 @@ export default function AdminAccountRequests() {
     }
   };
 
-  const openSignedUrl = async (storagePath: string) => {
-    const { data, error } = await supabase.storage
-      .from("valid-ids")
-      .createSignedUrl(storagePath, 300);
+  const openFileUrl = async (validIdId: string) => {
+    try {
+      // Use MongoDB API to get the file URL
+      const fileData = await userValidIdsApi.getById(validIdId);
+      const validId = (Array.isArray(fileData) ? fileData : []).find(
+        (id: Record<string, unknown>) => id._id === validIdId,
+      );
 
-    if (error || !data?.signedUrl) {
+      if (!validId) {
+        toast({
+          description: "File not found.",
+          title: "File unavailable",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Open the file in a new tab
+      const url =
+        (validId as { url?: string } | Record<string, unknown>).url as
+          | string
+          | undefined;
+      if (url) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      } else {
+        toast({
+          description: "Unable to get file URL.",
+          title: "File unavailable",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
       toast({
-        description: error?.message ?? "Unable to open the uploaded ID.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Unable to open the uploaded ID.",
         title: "File unavailable",
         variant: "destructive",
       });
-      return;
     }
-
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -244,7 +287,12 @@ export default function AdminAccountRequests() {
               />
             </div>
 
-            <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(value as VendorRequestStatus | "all")}>
+            <Tabs
+              value={statusFilter}
+              onValueChange={(value) =>
+                setStatusFilter(value as VendorRequestStatus | "all")
+              }
+            >
               <TabsList>
                 <TabsTrigger value="pending" className="gap-1">
                   Pending
@@ -274,7 +322,10 @@ export default function AdminAccountRequests() {
           ) : filteredRequests.length === 0 ? (
             <div className="py-12 text-center text-muted-foreground">
               <UserCheck className="mx-auto mb-3 h-10 w-10 opacity-40" />
-              <p>No {statusFilter === "all" ? "" : statusFilter} account requests found.</p>
+              <p>
+                No {statusFilter === "all" ? "" : statusFilter} account requests
+                found.
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -292,12 +343,18 @@ export default function AdminAccountRequests() {
                 <TableBody>
                   {filteredRequests.map((request) => (
                     <TableRow key={request.id}>
-                      <TableCell className="font-medium">{request.full_name}</TableCell>
+                      <TableCell className="font-medium">
+                        {request.full_name}
+                      </TableCell>
                       <TableCell>{request.email}</TableCell>
-                      <TableCell>{new Date(request.created_at).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        {new Date(request.created_at).toLocaleDateString()}
+                      </TableCell>
                       <TableCell>{request.validIds.length}</TableCell>
                       <TableCell>
-                        <RequestStatusBadge status={request.status as VendorRequestStatus} />
+                        <RequestStatusBadge
+                          status={request.status as VendorRequestStatus}
+                        />
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
@@ -359,7 +416,9 @@ export default function AdminAccountRequests() {
               <div className="grid gap-3 text-sm sm:grid-cols-2">
                 <div>
                   <span className="text-muted-foreground">Name:</span>{" "}
-                  <span className="font-medium">{selectedRequest.full_name}</span>
+                  <span className="font-medium">
+                    {selectedRequest.full_name}
+                  </span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Email:</span>{" "}
@@ -374,25 +433,33 @@ export default function AdminAccountRequests() {
                 <div>
                   <span className="text-muted-foreground">Contact:</span>{" "}
                   <span className="font-medium">
-                    {selectedRequest.profile?.contact_number ||
-                      selectedRequest.profile?.phone ||
-                      selectedRequest.phone ||
-                      "-"}
+                    {"contact_number" in (selectedRequest.profile ?? {})
+                      ? (selectedRequest.profile as { contact_number?: string | null }).contact_number
+                      : (selectedRequest.profile as { phone?: string | null }).phone ||
+                    (selectedRequest.profile as { phone?: string | null }).phone ||
+                    (selectedRequest as { phone?: string | null }).phone ||
+                    "-"}
                   </span>
                 </div>
                 <div className="sm:col-span-2">
                   <span className="text-muted-foreground">Address:</span>{" "}
                   <span className="font-medium">
-                    {selectedRequest.profile?.address || selectedRequest.address || "-"}
+                    {selectedRequest.profile?.address ||
+                      selectedRequest.address ||
+                      "-"}
                   </span>
                 </div>
                 <div className="sm:col-span-2">
                   <span className="text-muted-foreground">Status:</span>{" "}
-                  <RequestStatusBadge status={selectedRequest.status as VendorRequestStatus} />
+                  <RequestStatusBadge
+                    status={selectedRequest.status as VendorRequestStatus}
+                  />
                 </div>
                 {selectedRequest.decline_reason ? (
                   <div className="sm:col-span-2">
-                    <span className="text-muted-foreground">Decline Reason:</span>{" "}
+                    <span className="text-muted-foreground">
+                      Decline Reason:
+                    </span>{" "}
                     <span className="font-medium text-destructive">
                       {selectedRequest.decline_reason}
                     </span>
@@ -406,14 +473,16 @@ export default function AdminAccountRequests() {
                 </h4>
 
                 {selectedRequest.validIds.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No IDs uploaded.</p>
+                  <p className="text-sm text-muted-foreground">
+                    No IDs uploaded.
+                  </p>
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2">
                     {selectedRequest.validIds.map((validId) => (
                       <button
                         key={validId.id}
                         type="button"
-                        onClick={() => openSignedUrl(validId.storage_path)}
+                        onClick={() => openFileUrl(validId.id)}
                         className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3 text-left transition-colors hover:bg-muted/60"
                       >
                         {validId.file_type === "image" ? (
@@ -425,7 +494,9 @@ export default function AdminAccountRequests() {
                           <p className="truncate text-sm font-medium text-foreground">
                             {validId.file_name}
                           </p>
-                          <p className="text-xs text-muted-foreground">Click to view</p>
+                          <p className="text-xs text-muted-foreground">
+                            Click to view
+                          </p>
                         </div>
                       </button>
                     ))}
@@ -466,8 +537,8 @@ export default function AdminAccountRequests() {
           <DialogHeader>
             <DialogTitle>Decline Account Request</DialogTitle>
             <DialogDescription>
-              Provide a clear reason for declining {selectedRequest?.full_name}'s
-              vendor request.
+              Provide a clear reason for declining {selectedRequest?.full_name}
+              's vendor request.
             </DialogDescription>
           </DialogHeader>
 
@@ -484,7 +555,9 @@ export default function AdminAccountRequests() {
             </Button>
             <Button
               variant="destructive"
-              disabled={!declineReason.trim() || processingId === selectedRequest?.id}
+              disabled={
+                !declineReason.trim() || processingId === selectedRequest?.id
+              }
               onClick={handleDecline}
             >
               Decline Request

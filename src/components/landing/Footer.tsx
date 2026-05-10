@@ -1,5 +1,12 @@
 import logo from "@/assets/bfct-logo.jfif";
-import { Facebook, Twitter, Instagram, Mail, Phone, MapPin } from "lucide-react";
+import {
+  Facebook,
+  Twitter,
+  Instagram,
+  Mail,
+  Phone,
+  MapPin,
+} from "lucide-react";
 
 const quickLinks = [
   { label: "Home", href: "#home" },
@@ -23,17 +30,26 @@ const Footer = () => {
           {/* Brand */}
           <div>
             <div className="flex items-center gap-3 mb-4">
-              <img src={logo} alt="BFCT Bagsakan" className="h-10 w-10 rounded-lg object-cover" />
-              <span className="font-display font-bold text-lg text-background">BFCT Bagsakan</span>
+              <img
+                src={logo}
+                alt="BFCT Bagsakan"
+                className="h-10 w-10 rounded-lg object-cover"
+              />
+              <span className="font-display font-bold text-lg text-background">
+                BFCT Bagsakan
+              </span>
             </div>
             <p className="text-background/60 text-sm leading-relaxed">
-              A modern platform for managing market stalls, vendors, and payments with real-time monitoring.
+              A modern platform for managing market stalls, vendors, and
+              payments with real-time monitoring.
             </p>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h4 className="font-display font-semibold text-background mb-4">Quick Links</h4>
+            <h4 className="font-display font-semibold text-background mb-4">
+              Quick Links
+            </h4>
             <ul className="space-y-2">
               {quickLinks.map((link) => (
                 <li key={link.href}>
@@ -50,7 +66,9 @@ const Footer = () => {
 
           {/* Contact Info */}
           <div>
-            <h4 className="font-display font-semibold text-background mb-4">Contact</h4>
+            <h4 className="font-display font-semibold text-background mb-4">
+              Contact
+            </h4>
             <ul className="space-y-3">
               <li className="flex items-start gap-2 text-sm text-background/60">
                 <Mail className="h-4 w-4 shrink-0 mt-0.5" />
@@ -69,7 +87,9 @@ const Footer = () => {
 
           {/* Social */}
           <div>
-            <h4 className="font-display font-semibold text-background mb-4">Follow Us</h4>
+            <h4 className="font-display font-semibold text-background mb-4">
+              Follow Us
+            </h4>
             <div className="flex gap-3">
               {socialLinks.map((s) => (
                 <a

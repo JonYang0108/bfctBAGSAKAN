@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { notificationsApi } from "@/integrations/mongodb/client";
 import type { NotificationRow } from "@/types/domain";
 
 const typeIcons = {
@@ -45,15 +45,11 @@ export default function NotificationPanel() {
       return;
     }
 
-    const { data, error } = await supabase
-      .from("notifications")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(20);
-
-    if (!error) {
-      setNotifications(data ?? []);
+    try {
+      const data = await notificationsApi.get();
+      setNotifications((data || []) as unknown as NotificationRow[]);
+    } catch (error) {
+      console.error("Failed to load notifications:", error);
     }
   }, [user]);
 
@@ -61,45 +57,14 @@ export default function NotificationPanel() {
     void loadNotifications();
   }, [loadNotifications]);
 
-  useEffect(() => {
-    if (!user) {
-      return undefined;
-    }
-
-    const channelName = `notifications-${user.id}-${Math.random().toString(36).substring(7)}`;
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          filter: `user_id=eq.${user.id}`,
-          schema: "public",
-          table: "notifications",
-        },
-        () => {
-          void loadNotifications();
-        },
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [loadNotifications, user]);
-
   const unreadCount = useMemo(
     () => notifications.filter((notification) => !notification.is_read).length,
     [notifications],
   );
 
   const markAsRead = async (id: string) => {
-    const { error } = await supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .eq("id", id);
-
-    if (!error) {
+    try {
+      await notificationsApi.markAsRead(id);
       setNotifications((current) =>
         current.map((notification) =>
           notification.id === id
@@ -107,31 +72,19 @@ export default function NotificationPanel() {
             : notification,
         ),
       );
+    } catch (error) {
+      console.error("Failed to mark as read:", error);
     }
   };
 
   const markAllRead = async () => {
-    if (!user) {
-      return;
-    }
-
-    const unreadIds = notifications
-      .filter((notification) => !notification.is_read)
-      .map((notification) => notification.id);
-
-    if (unreadIds.length === 0) {
-      return;
-    }
-
-    const { error } = await supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .in("id", unreadIds);
-
-    if (!error) {
+    try {
+      await notificationsApi.markAllAsRead();
       setNotifications((current) =>
         current.map((notification) => ({ ...notification, is_read: true })),
       );
+    } catch (error) {
+      console.error("Failed to mark all as read:", error);
     }
   };
 
@@ -154,7 +107,12 @@ export default function NotificationPanel() {
             Notifications
           </h3>
           {unreadCount > 0 ? (
-            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={markAllRead}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 text-xs"
+              onClick={markAllRead}
+            >
               <Check className="mr-1 h-3 w-3" />
               Mark all read
             </Button>

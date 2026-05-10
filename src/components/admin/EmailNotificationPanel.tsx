@@ -22,7 +22,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -42,7 +48,8 @@ const automationCards: {
   type: NotificationAutomationType;
 }[] = [
   {
-    description: "Notify vendors with pending balances approaching their due date.",
+    description:
+      "Notify vendors with pending balances approaching their due date.",
     icon: BellRing,
     title: "Due Date Reminders",
     type: "due_dates",
@@ -224,11 +231,14 @@ export default function EmailNotificationPanel() {
     }
   };
 
-  const handleAutomation = async (automationType: NotificationAutomationType) => {
+  const handleAutomation = async (
+    automationType: NotificationAutomationType,
+  ) => {
     setSending(true);
 
     try {
-      const result = await emailNotificationService.runAutomation(automationType);
+      const result =
+        await emailNotificationService.runAutomation(automationType);
 
       toast({
         description: buildSuccessDescription(result),
@@ -281,11 +291,16 @@ export default function EmailNotificationPanel() {
               Vendor Email Notifications
             </DialogTitle>
             <DialogDescription>
-              Send backend-driven vendor emails and matching in-app notifications.
+              Send backend-driven vendor emails and matching in-app
+              notifications.
             </DialogDescription>
           </DialogHeader>
 
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+          <Tabs
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="space-y-4"
+          >
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="compose">Compose</TabsTrigger>
               <TabsTrigger value="automation">Automation</TabsTrigger>
@@ -345,7 +360,11 @@ export default function EmailNotificationPanel() {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => setSelectedVendorIds(vendors.map((vendor) => vendor.userId))}
+                        onClick={() =>
+                          setSelectedVendorIds(
+                            vendors.map((vendor) => vendor.userId),
+                          )
+                        }
                       >
                         Select All
                       </Button>
@@ -381,7 +400,9 @@ export default function EmailNotificationPanel() {
                             <Checkbox
                               id={`vendor-${vendor.userId}`}
                               checked={selectedVendorSet.has(vendor.userId)}
-                              onCheckedChange={() => toggleVendor(vendor.userId)}
+                              onCheckedChange={() =>
+                                toggleVendor(vendor.userId)
+                              }
                             />
                             <div className="min-w-0 flex-1">
                               <p className="text-sm font-medium text-foreground">
@@ -450,8 +471,8 @@ export default function EmailNotificationPanel() {
 
             <TabsContent value="automation" className="space-y-4">
               <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-                These actions run from the backend so they can also be scheduled later
-                through Supabase cron or external automation.
+                These actions run from the backend so they can also be scheduled
+                later through Supabase cron or external automation.
               </div>
 
               <div className="grid gap-4 md:grid-cols-3">
@@ -495,9 +516,10 @@ export default function EmailNotificationPanel() {
 
               <div className="flex items-start gap-2 rounded-xl border border-secondary/20 bg-secondary/10 p-4 text-sm text-secondary">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                Email delivery requires the backend notification function to be configured
-                with `RESEND_API_KEY` and `EMAIL_FROM`. When those secrets are missing,
-                the automation still creates in-app notifications and returns a warning.
+                Email delivery requires the backend notification function to be
+                configured with `RESEND_API_KEY` and `EMAIL_FROM`. When those
+                secrets are missing, the automation still creates in-app
+                notifications and returns a warning.
               </div>
             </TabsContent>
           </Tabs>

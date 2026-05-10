@@ -1,16 +1,47 @@
-import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
-import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  ReactNode,
+  useCallback,
+} from "react";
+import {
+  authApi,
+  profilesApi,
+  setAuthToken,
+  getAuthToken,
+  clearAuthToken,
+} from "@/integrations/mongodb/client";
 
 type AppRole = "admin" | "staff" | "vendor";
-type Profile = Tables<"profiles">;
+
+interface User {
+  id: string;
+  email: string;
+}
+
+interface Session {
+  access_token: string;
+  user: User;
+}
+
+interface UserProfile {
+  id?: string;
+  user_id?: string;
+  email?: string;
+  full_name?: string;
+  role?: string;
+  account_status?: string;
+  [key: string]: unknown;
+}
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   role: AppRole | null;
-  profile: Profile | null;
+  profile: UserProfile | null;
   loading: boolean;
   signOut: () => Promise<void>;
 }
@@ -30,119 +61,109 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Track whether the initial session has been resolved so we don't
-  // double-fetch when onAuthStateChange fires its INITIAL_SESSION event
-  // right after getSession() has already seeded our state.
   const initializedRef = useRef(false);
 
-  // Optimized: Single query fetching both profile and role in parallel
-  const fetchUserData = async (userId: string) => {
+  const fetchProfileAndRole = useCallback(async () => {
     try {
-      // Optimized: Use single Promise.all for parallel fetching
-      const [profileRes, roleRes] = await Promise.all([
-        supabase.from("profiles").select("*").eq("user_id", userId).maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
-      ]);
-      setProfile(profileRes.data ?? null);
-      setRole((roleRes.data?.role as AppRole | undefined) ?? "vendor");
-    } catch {
+      const profileData = await profilesApi.get();
+      const profileObj = profileData as UserProfile;
+
+      setProfile(profileObj || null);
+
+      const dbRole = profileObj?.role as AppRole | undefined;
+      const isValidRole =
+        dbRole === "admin" || dbRole === "staff" || dbRole === "vendor";
+
+      // Role MUST come ONLY from profiles.role.
+      // No default fallback to "vendor" if role is missing/invalid.
+      setRole(isValidRole ? dbRole : null);
+    } catch (err) {
+      console.error("[Auth] Failed to fetch profile:", err);
       setProfile(null);
-      setRole("vendor");
+      setRole(null);
     }
-  };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
 
-    // Safety timeout - use 5 seconds (reduced from 6s for faster UX)
-    // This ensures loading state is NEVER stuck
-    const SAFETY_TIMEOUT_MS = 5000;
-    const safetyTimer = setTimeout(() => {
-      if (mounted && loading) {
-        console.warn("[AuthContext] Safety timeout reached, resolving loading state");
-        setLoading(false);
-      }
-    }, SAFETY_TIMEOUT_MS);
-
-    // Phase 1: Seed state from the existing session SYNCHRONOUSLY
     const bootstrap = async () => {
       try {
-        // Optimized: Use getUser() instead of getSession() for better security
-        // but still check session for backward compatibility
-        const { data: { session: existingSession } } = await supabase.auth.getSession();
-        
+        const token = getAuthToken();
+
         if (!mounted) return;
 
-        // Only set session/user if we actually have one - avoid unnecessary state updates
-        if (existingSession) {
-          setSession(existingSession);
-          setUser(existingSession.user);
-          
-          if (existingSession.user) {
-            await fetchUserData(existingSession.user.id);
-          }
+        if (token) {
+          const userData = await authApi.getCurrentUser();
+
+          const userId = String(userData.user?.id ?? "");
+          const userEmail = String(userData.user?.email ?? "");
+
+          setSession({
+            access_token: token,
+            user: {
+              id: userId,
+              email: userEmail,
+            },
+          });
+
+          setUser({
+            id: userId,
+            email: userEmail,
+          });
+
+          await fetchProfileAndRole();
         } else {
-          // No session - already logged out
           setSession(null);
           setUser(null);
+          setRole(null);
+          setProfile(null);
         }
       } catch (error) {
         console.error("[AuthContext] Bootstrap error:", error);
-        // On error, resolve loading to prevent stuck state
+
+        clearAuthToken();
+        setAuthToken(null);
+
+        setSession(null);
+        setUser(null);
+        setRole(null);
+        setProfile(null);
       } finally {
         if (mounted) {
           initializedRef.current = true;
           setLoading(false);
-          clearTimeout(safetyTimer);
         }
       }
     };
 
-    // Start bootstrap immediately
     void bootstrap();
-
-    // Phase 2: Subscribe to auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, nextSession) => {
-        if (!mounted) return;
-
-        // Skip INITIAL_SESSION if bootstrap already handled it
-        if (event === "INITIAL_SESSION" && initializedRef.current) return;
-
-        setSession(nextSession);
-        setUser(nextSession?.user ?? null);
-
-        if (nextSession?.user) {
-          await fetchUserData(nextSession.user.id);
-        } else {
-          setProfile(null);
-          setRole(null);
-        }
-
-        if (mounted) setLoading(false);
-      }
-    );
 
     return () => {
       mounted = false;
-      clearTimeout(safetyTimer);
-      subscription.unsubscribe();
     };
+  }, [fetchProfileAndRole]);
+
+  const signOut = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } finally {
+      clearAuthToken();
+      setAuthToken(null);
+      setUser(null);
+      setSession(null);
+      setRole(null);
+      setProfile(null);
+    }
   }, []);
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-    setSession(null);
-    setRole(null);
-    setProfile(null);
-  };
-
   return (
-    <AuthContext.Provider value={{ user, session, role, profile, loading, signOut }}>
+    <AuthContext.Provider
+      value={{ user, session, role, profile, loading, signOut }}
+    >
       {children}
     </AuthContext.Provider>
   );

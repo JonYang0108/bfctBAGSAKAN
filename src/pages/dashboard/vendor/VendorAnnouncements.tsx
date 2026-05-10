@@ -22,7 +22,9 @@ export default function VendorAnnouncements() {
       setAnnouncements(data);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Failed to load announcements.",
+        error instanceof Error
+          ? error.message
+          : "Failed to load announcements.",
       );
     } finally {
       setLoading(false);
@@ -62,11 +64,15 @@ export default function VendorAnnouncements() {
             ))}
           </div>
         ) : errorMessage ? (
-          <Card className="p-8 text-center text-sm text-destructive">{errorMessage}</Card>
+          <Card className="p-8 text-center text-sm text-destructive">
+            {errorMessage}
+          </Card>
         ) : announcements.length === 0 ? (
           <Card className="p-8 text-center">
             <Bell className="mx-auto mb-4 h-12 w-12 text-muted-foreground/40" />
-            <h3 className="mb-1 font-semibold text-foreground">No Announcements</h3>
+            <h3 className="mb-1 font-semibold text-foreground">
+              No Announcements
+            </h3>
             <p className="text-sm text-muted-foreground">
               There are no announcements at this time.
             </p>
@@ -77,7 +83,9 @@ export default function VendorAnnouncements() {
               <Card key={announcement.id} className="overflow-hidden">
                 <CardHeader className="flex flex-col gap-3 pb-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-2">
-                    <CardTitle className="text-base">{announcement.title}</CardTitle>
+                    <CardTitle className="text-base">
+                      {announcement.title}
+                    </CardTitle>
                     <p className="text-xs text-muted-foreground">
                       {new Date(announcement.created_at).toLocaleString()}
                     </p>

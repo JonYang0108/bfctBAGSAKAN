@@ -5,14 +5,18 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { vendorService } from "@/services/vendorService";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import { stallsApi } from "@/integrations/mongodb/client";
 import type { VendorOption } from "@/types/domain";
-
-type StallRow = Tables<"stalls">;
 
 interface StaffVendorRow extends VendorOption {
   stallNumber: string | null;
@@ -29,21 +33,19 @@ export default function StaffVendors() {
       setLoading(true);
       setErrorMessage(null);
 
-      const [{ data: stalls, error: stallsError }, vendorOptions] = await Promise.all([
-        supabase.from("stalls").select("vendor_id, stall_number"),
+      const [stallsData, vendorOptions] = await Promise.all([
+        stallsApi.getAll(),
         vendorService.listActiveVendors(),
       ]);
 
-      if (stallsError) {
-        throw stallsError;
-      }
-
       const stallMap = new Map<string, string>();
-      (stalls ?? []).forEach((stall: Pick<StallRow, "vendor_id" | "stall_number">) => {
-        if (stall.vendor_id) {
-          stallMap.set(stall.vendor_id, stall.stall_number);
-        }
-      });
+      (stallsData ?? []).forEach(
+        (stall: { vendor_id?: string; stall_number?: string }) => {
+          if (stall.vendor_id) {
+            stallMap.set(stall.vendor_id, stall.stall_number);
+          }
+        },
+      );
 
       setVendors(
         vendorOptions.map((vendor) => ({
@@ -122,7 +124,9 @@ export default function StaffVendors() {
                 <p className="font-display text-2xl font-bold text-foreground">
                   {vendors.length}
                 </p>
-                <p className="text-xs text-muted-foreground">Approved Vendors</p>
+                <p className="text-xs text-muted-foreground">
+                  Approved Vendors
+                </p>
               </Card>
               <Card className="p-4">
                 <Building2 className="mb-2 h-5 w-5 text-primary" />
@@ -179,21 +183,28 @@ export default function StaffVendors() {
               <TableBody>
                 {filteredVendors.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
+                    <TableCell
+                      colSpan={4}
+                      className="py-10 text-center text-muted-foreground"
+                    >
                       No vendors found.
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredVendors.map((vendor) => (
                     <TableRow key={vendor.userId}>
-                      <TableCell className="font-medium">{vendor.fullName}</TableCell>
+                      <TableCell className="font-medium">
+                        {vendor.fullName}
+                      </TableCell>
                       <TableCell>{vendor.businessName || "-"}</TableCell>
                       <TableCell className="flex items-center gap-1">
                         <Mail className="h-3 w-3 text-muted-foreground" />
                         {vendor.email}
                       </TableCell>
                       <TableCell>
-                        {vendor.stallNumber ? `Stall ${vendor.stallNumber}` : "Unassigned"}
+                        {vendor.stallNumber
+                          ? `Stall ${vendor.stallNumber}`
+                          : "Unassigned"}
                       </TableCell>
                     </TableRow>
                   ))

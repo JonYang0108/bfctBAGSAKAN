@@ -22,7 +22,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
@@ -65,7 +71,9 @@ export default function AdminAnnouncements() {
       setAnnouncements(data);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Failed to load announcements.",
+        error instanceof Error
+          ? error.message
+          : "Failed to load announcements.",
       );
     } finally {
       setLoading(false);
@@ -115,14 +123,18 @@ export default function AdminAnnouncements() {
 
     setSaving(true);
 
-try {
+    try {
       // Add detailed logging for debugging
       console.log("Saving announcement:", { form, editingId: editing?.id });
-      
-      const result = await announcementService.saveAnnouncement(form, user?.id ?? null, editing?.id);
-      
+
+      const result = await announcementService.saveAnnouncement(
+        form,
+        user?.id ?? null,
+        editing?.id,
+      );
+
       console.log("Announcement saved successfully:", result.status);
-      
+
       toast({
         title: editing ? "Announcement updated" : "Announcement created",
         description: `Status: ${result.status}`,
@@ -134,7 +146,9 @@ try {
       console.error("Failed to save announcement:", error);
       toast({
         description:
-          error instanceof Error ? error.message : "Failed to save announcement.",
+          error instanceof Error
+            ? error.message
+            : "Failed to save announcement.",
         title: "Save failed",
         variant: "destructive",
       });
@@ -157,7 +171,9 @@ try {
     } catch (error) {
       toast({
         description:
-          error instanceof Error ? error.message : "Failed to delete announcement.",
+          error instanceof Error
+            ? error.message
+            : "Failed to delete announcement.",
         title: "Delete failed",
         variant: "destructive",
       });
@@ -173,7 +189,8 @@ try {
               Announcements
             </h1>
             <p className="text-sm text-muted-foreground">
-              Publish important marketplace updates and prioritize urgent notices.
+              Publish important marketplace updates and prioritize urgent
+              notices.
             </p>
           </div>
 
@@ -277,7 +294,10 @@ try {
                   id="announcement-title"
                   value={form.title}
                   onChange={(event) =>
-                    setForm((current) => ({ ...current, title: event.target.value }))
+                    setForm((current) => ({
+                      ...current,
+                      title: event.target.value,
+                    }))
                   }
                 />
               </div>
@@ -312,7 +332,10 @@ try {
                 rows={5}
                 value={form.content}
                 onChange={(event) =>
-                  setForm((current) => ({ ...current, content: event.target.value }))
+                  setForm((current) => ({
+                    ...current,
+                    content: event.target.value,
+                  }))
                 }
               />
             </div>
@@ -344,7 +367,10 @@ try {
           </p>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+            >
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleDelete}>

@@ -34,19 +34,23 @@ const AboutSection = () => {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
           >
-            <span className="text-sm font-medium text-primary mb-3 block">About Us</span>
+            <span className="text-sm font-medium text-primary mb-3 block">
+              About Us
+            </span>
             <h2 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-6">
               Empowering Market Management
             </h2>
             <p className="text-muted-foreground leading-relaxed mb-6">
-              BFCT Bagsakan is a comprehensive vendor management system designed to modernize 
-              how public markets operate. From stall assignments to payment tracking, our 
-              platform brings efficiency and transparency to market management.
+              BFCT Bagsakan is a comprehensive vendor management system designed
+              to modernize how public markets operate. From stall assignments to
+              payment tracking, our platform brings efficiency and transparency
+              to market management.
             </p>
             <p className="text-muted-foreground leading-relaxed">
-              Built for administrators, staff, and vendors, the system provides role-based 
-              dashboards, real-time monitoring, and secure payment processing — making 
-              market operations seamless for everyone involved.
+              Built for administrators, staff, and vendors, the system provides
+              role-based dashboards, real-time monitoring, and secure payment
+              processing — making market operations seamless for everyone
+              involved.
             </p>
           </motion.div>
 
@@ -68,7 +72,9 @@ const AboutSection = () => {
                 <div className="h-10 w-10 rounded-lg bg-gradient-primary flex items-center justify-center mb-4">
                   <f.icon className="h-5 w-5 text-primary-foreground" />
                 </div>
-                <h3 className="font-display font-semibold text-foreground mb-2">{f.title}</h3>
+                <h3 className="font-display font-semibold text-foreground mb-2">
+                  {f.title}
+                </h3>
                 <p className="text-sm text-muted-foreground">{f.desc}</p>
               </motion.div>
             ))}

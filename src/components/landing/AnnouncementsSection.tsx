@@ -1,65 +1,48 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useState } from "react";
 import { Bell, CalendarDays } from "lucide-react";
+import { motion } from "framer-motion";
 
-import AnnouncementStatusBadge from "@/components/announcements/AnnouncementStatusBadge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { announcementService } from "@/services/announcementService";
 import type { AnnouncementRow } from "@/types/domain";
+
+import AnnouncementStatusBadge from "@/components/announcements/AnnouncementStatusBadge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AnnouncementsSection() {
   const [announcements, setAnnouncements] = useState<AnnouncementRow[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Debounce ref to prevent rapid consecutive reloads
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Optimized: Debounced load function to prevent rapid successive calls
-  const debouncedLoadAnnouncements = useCallback(() => {
-    // Clear existing timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-    
-    // Set new timer - 300ms debounce
-    debounceTimerRef.current = setTimeout(() => {
-      loadAnnouncements();
-    }, 300);
-  }, []);
-
   const loadAnnouncements = useCallback(async () => {
+    setErrorMessage(null);
+    setLoading(true);
+
     try {
-      setErrorMessage(null);
       const data = await announcementService.listAnnouncements(4);
       setAnnouncements(data);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "Failed to load announcements.",
+        error instanceof Error
+          ? error.message
+          : "Failed to load announcements.",
       );
     } finally {
       setLoading(false);
     }
   }, []);
 
+  useRealtimeRefresh({
+    enabled: true,
+    interval: 30000,
+    onRefresh: () => {
+      void loadAnnouncements();
+    },
+  });
+
   useEffect(() => {
     void loadAnnouncements();
-    
-    // Cleanup timer on unmount
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
   }, [loadAnnouncements]);
-
-  // Optimized: Use debounced function to prevent rapid refreshes
-  useRealtimeRefresh({
-    channelName: "landing-announcements",
-    onChange: debouncedLoadAnnouncements,
-    table: "announcements",
-  });
 
   return (
     <section id="announcements" className="bg-muted/50 py-24">
@@ -82,7 +65,10 @@ export default function AnnouncementsSection() {
         {loading ? (
           <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="rounded-2xl border border-border bg-card p-6 shadow-card">
+              <div
+                key={index}
+                className="rounded-2xl border border-border bg-card p-6 shadow-card"
+              >
                 <Skeleton className="mb-4 h-5 w-28" />
                 <Skeleton className="mb-2 h-6 w-3/4" />
                 <Skeleton className="mb-2 h-4 w-full" />
